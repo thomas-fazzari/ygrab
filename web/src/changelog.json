@@ -4,6 +4,12 @@
     "date": "2026-11-30",
     "changes": [
       {
+        "type": "fix",
+        "text": "read PYTHON_VERSION in the Dockerfile",
+        "author": "thomas-fazzari",
+        "sha": "8d883e856ce0fc251d69c8f51cc2ea54740ed293"
+      },
+      {
         "type": "feat",
         "text": "embed LRCLIB lyrics in audio files",
         "author": "thomas-fazzari",
