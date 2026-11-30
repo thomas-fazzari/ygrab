@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Only runs the AppHost, which is for local development
+      # The build compiles the AppHost without the aspire CLI
       MISE_DISABLE_TOOLS: aspire
     steps:
       - uses: actions/checkout@v7.0.1

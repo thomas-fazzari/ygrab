@@ -39,13 +39,13 @@ jobs:
       - uses: jdx/mise-action@v5.2.9
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          install_args: git-cliff
+          install_args: aspire dotnet git-cliff
       - uses: actions/download-artifact@v8.0.2
         with:
           pattern: cli-*
           path: artifacts/release
           merge-multiple: true
-      - name: Publish the release with the CLI binaries
+      - name: Publish the release with the CLI binaries and the Compose bundle
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

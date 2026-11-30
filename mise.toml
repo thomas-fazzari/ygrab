@@ -63,7 +63,11 @@ run = [
 
 [tasks."dev:aspire"]
 description = "Runs the host and the Vite dev server through the Aspire AppHost, with its dashboard and telemetry"
-run = "aspire run --apphost tools/YGrab.AppHost/YGrab.AppHost.csproj"
+run = "aspire run --apphost aspire/YGrab.AppHost.csproj"
+
+[tasks."publish:compose"]
+description = "Generates the Compose bundle in aspire-output"
+run = "aspire publish --apphost aspire/YGrab.AppHost.csproj --output-path aspire-output"
 
 [tasks."web:install"]
 description = "Installs the front-end dependencies from the lock file"

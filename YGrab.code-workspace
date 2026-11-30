@@ -151,7 +151,7 @@
         "name": "AppHost",
         "type": "aspire",
         "request": "launch",
-        "program": "${workspaceFolder}/tools/YGrab.AppHost/YGrab.AppHost.csproj",
+        "program": "${workspaceFolder}/aspire/YGrab.AppHost.csproj",
         "dashboardBrowser": "integratedBrowser",
       },
       {

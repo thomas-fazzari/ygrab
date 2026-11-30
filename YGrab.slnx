@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/aspire/">
+    <Project Path="aspire/YGrab.AppHost.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/YGrab.Cli/YGrab.Cli.csproj" />
     <Project Path="src/YGrab.Contracts/YGrab.Contracts.csproj" />
