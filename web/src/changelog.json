@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-11-30",
+    "changes": [
+      {
+        "type": "feat",
+        "text": "embed LRCLIB lyrics in audio files",
+        "author": "thomas-fazzari",
+        "sha": "0140116e2bb21309ab9d4f1ff3e7bed3305b3dd6"
+      },
+      {
+        "type": "feat",
+        "text": "ship a Compose bundle with each release",
+        "author": "thomas-fazzari",
+        "sha": "c983160c9f10d640632bf6e7724ca9b6a6329560"
+      },
+      {
+        "type": "perf",
+        "text": "wait for a killed yt-dlp without blocking",
+        "author": "thomas-fazzari",
+        "sha": "403f2b73db50627196e36a7bd52ef433b405b527"
+      }
+    ]
+  },
+  {
     "version": "0.3.2",
     "date": "2026-11-27",
     "changes": [
