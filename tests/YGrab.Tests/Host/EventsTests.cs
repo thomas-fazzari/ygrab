@@ -21,7 +21,7 @@ public sealed class EventsTests
     {
         await using var factory = new HostFactory();
         var start = factory.Services.GetRequiredService<
-            IRequestHandler<StartJob.StartJobRequest, StartJob.Outcome>
+            IRequestHandler<StartJob.StartJobRequest, StartJob.StartJobOutcome>
         >();
         var started = await start.HandleAsync(
             new StartJob.StartJobRequest(Samples.ALBUM_URL),

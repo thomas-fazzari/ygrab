@@ -23,20 +23,22 @@ namespace YGrab.Engine.Jobs;
 /// </remarks>
 public static class RetryJob
 {
-    public sealed record RetryJobRequest(JobId Id) : ICommand<Outcome>;
+    public sealed record RetryJobRequest(JobId Id) : ICommand<RetryJobOutcome>;
 
     public sealed record Retried;
 
-    public readonly union Outcome(Retried, NotFound, NotRetryable, AlreadyGrabbed);
+    public sealed record NotRetryable : Failure;
+
+    public readonly union RetryJobOutcome(Retried, NotFound, NotRetryable, AlreadyGrabbed);
 
     internal sealed class Handler(
         JobRegistry jobs,
         IAudioSource audio,
         IVideoSource videos,
         JobSignal signal
-    ) : IRequestHandler<RetryJobRequest, Outcome>
+    ) : IRequestHandler<RetryJobRequest, RetryJobOutcome>
     {
-        public async ValueTask<Outcome> HandleAsync(
+        public async ValueTask<RetryJobOutcome> HandleAsync(
             RetryJobRequest request,
             CancellationToken cancellationToken
         )

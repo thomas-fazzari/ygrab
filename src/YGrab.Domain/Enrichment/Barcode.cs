@@ -10,6 +10,7 @@ public sealed record Barcode
 {
     private const int UPC_LENGTH = 12;
     private const int EAN_LENGTH = 13;
+    private const string INVALID_CODE = "barcode.invalid";
 
     private static readonly SearchValues<char> _digits = SearchValues.Create("0123456789");
 
@@ -18,11 +19,7 @@ public sealed record Barcode
     public string Value { get; }
 
     public static Result<Barcode> Create(string value) =>
-        IsValid(value)
-            ? new Barcode(value)
-            : new ValidationError(
-                $"The barcode is not {UPC_LENGTH} or {EAN_LENGTH} digits from 0 to 9."
-            );
+        IsValid(value) ? new Barcode(value) : new ValidationError(INVALID_CODE);
 
     private static bool IsValid(string? value) =>
         value is { Length: UPC_LENGTH or EAN_LENGTH } && !value.AsSpan().ContainsAnyExcept(_digits);

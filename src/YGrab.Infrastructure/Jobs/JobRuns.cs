@@ -13,7 +13,7 @@ namespace YGrab.Infrastructure.Jobs;
 /// This loop owns every wait. <see cref="AdvanceJobs"/> only says how long to wait.
 /// </remarks>
 internal sealed partial class JobRuns(
-    IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.Outcome> advanceJobs,
+    IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.AdvanceJobsOutcome> advanceJobs,
     JobSignal signal,
     TimeProvider timeProvider,
     ILogger<JobRuns> logger

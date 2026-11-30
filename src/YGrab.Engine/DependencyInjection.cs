@@ -21,6 +21,7 @@ public static class YGrabEngineServiceCollectionExtensions
             services.AddSingleton<CooldownHolder>();
             services.AddSingleton<JobSignal>();
             services.AddSingleton<ActiveStep>();
+            services.AddSingleton<JobRemoval>();
             services.AddSingleton<JobMetrics>();
             AddHandlers(services);
             return services;
@@ -37,7 +38,7 @@ public static class YGrabEngineServiceCollectionExtensions
         {
             foreach (var contract in handler.GetInterfaces().Where(IsHandlerInterface))
             {
-                var decorator = typeof(TracingDecorator<,>).MakeGenericType(
+                var decorator = typeof(HandlerDecorator<,>).MakeGenericType(
                     contract.GetGenericArguments()
                 );
                 services.TryAddSingleton(handler);

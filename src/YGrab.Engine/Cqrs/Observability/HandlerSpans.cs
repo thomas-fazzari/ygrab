@@ -32,12 +32,16 @@ internal static class HandlerSpans
         }
     }
 
+    /// <returns>The case of a union outcome, or the outcome itself.</returns>
+    public static object? CaseOf(object? outcome) =>
+        outcome is IUnion union ? union.Value : outcome;
+
     private static void Record(Activity? activity, object? outcome)
     {
         if (activity is null)
             return;
 
-        var value = outcome is IUnion union ? union.Value : outcome;
+        var value = CaseOf(outcome);
         activity.SetTag(OUTCOME_TAG, value?.GetType().Name);
         if (value is Failure)
             YGrabTelemetry.MarkFailed(activity, value.GetType().Name);

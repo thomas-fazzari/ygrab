@@ -27,16 +27,16 @@ public static class StartJob
         bool Force = false,
         JobMode Mode = JobMode.Audio,
         VideoQuality Quality = VideoQuality.P1080
-    ) : ICommand<Outcome>;
+    ) : ICommand<StartJobOutcome>;
 
     public sealed record Started(JobId Id);
 
-    public readonly union Outcome(Started, Invalid, AlreadyGrabbed);
+    public readonly union StartJobOutcome(Started, Invalid, AlreadyGrabbed);
 
     internal sealed class Handler(JobRegistry jobs, JobSignal signal, TimeProvider timeProvider)
-        : IRequestHandler<StartJobRequest, Outcome>
+        : IRequestHandler<StartJobRequest, StartJobOutcome>
     {
-        public async ValueTask<Outcome> HandleAsync(
+        public async ValueTask<StartJobOutcome> HandleAsync(
             StartJobRequest request,
             CancellationToken cancellationToken
         )
@@ -47,7 +47,7 @@ public static class StartJob
             {
                 return new Invalid(
                     nameof(StartJobRequest.Link),
-                    JobRequest.InvalidLinkMessage(request.Mode)
+                    JobRequest.InvalidLinkCode(request.Mode)
                 );
             }
 
@@ -61,13 +61,13 @@ public static class StartJob
                 ),
                 ValidationError error => new Invalid(
                     error.Field ?? nameof(StartJobRequest.Link),
-                    error.Message
+                    error.Code
                 ),
                 null => throw Unreachable.NullUnion(),
             };
         }
 
-        private async ValueTask<Outcome> StartAsync(
+        private async ValueTask<StartJobOutcome> StartAsync(
             Uri url,
             JobRequest request,
             bool force,

@@ -8,7 +8,7 @@ using YGrab.Contracts.Jobs;
 using YGrab.Domain;
 using YGrab.Engine;
 using YGrab.Engine.Jobs;
-using YGrab.Host.Extensions;
+using EngineNotFound = YGrab.Engine.NotFound;
 
 namespace YGrab.Host.Jobs;
 
@@ -36,7 +36,7 @@ internal static class JobsEndpoints
 
     private static async Task<Results<Created<StartedJobDto>, ProblemHttpResult>> StartAsync(
         StartJobRequest request,
-        IRequestHandler<StartJob.StartJobRequest, StartJob.Outcome> handler,
+        IRequestHandler<StartJob.StartJobRequest, StartJob.StartJobOutcome> handler,
         CancellationToken cancellationToken
     )
     {
@@ -52,14 +52,15 @@ internal static class JobsEndpoints
                 $"/api/jobs/{started.Id.Value}",
                 new StartedJobDto(started.Id.Value)
             ),
-            Failure failure => failure.ToProblem(),
+            Invalid invalid => JobProblems.Validation(invalid),
+            AlreadyGrabbed grabbed => JobProblems.AlreadyGrabbed(grabbed),
             null => throw Unreachable.NullUnion(),
         };
     }
 
     private static async Task<Results<Ok<ImmutableArray<JobDto>>, ProblemHttpResult>> ListAsync(
         int? limit,
-        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.Outcome> handler,
+        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.ListJobsOutcome> handler,
         IRetentionSource retention,
         CancellationToken cancellationToken
     )
@@ -68,32 +69,32 @@ internal static class JobsEndpoints
             new ListJobs.ListJobsRequest(limit ?? ListJobs.MAX_LIMIT),
             cancellationToken
         );
-        return outcome.Value switch
+        return outcome switch
         {
             ListJobs.Listed listed => TypedResults.Ok(
                 ImmutableArray.CreateRange(listed.Jobs, job => job.ToDto(retention.Current))
             ),
-            Failure failure => failure.ToProblem(),
-            _ => throw Unreachable.NullUnion(),
+            Invalid invalid => JobProblems.Validation(invalid),
+            null => throw Unreachable.NullUnion(),
         };
     }
 
     private static async Task<Results<Ok<JobDto>, ProblemHttpResult>> GetAsync(
         Guid id,
-        IRequestHandler<GetJob.GetJobRequest, GetJob.Outcome> handler,
+        IRequestHandler<GetJob.GetJobRequest, GetJob.GetJobOutcome> handler,
         IRetentionSource retention,
         CancellationToken cancellationToken
     ) =>
         await handler.HandleAsync(new GetJob.GetJobRequest(new JobId(id)), cancellationToken) switch
         {
             Job job => TypedResults.Ok(job.ToDto(retention.Current)),
-            Failure failure => failure.ToProblem(),
+            EngineNotFound => Problems.NotFound(),
             null => throw Unreachable.NullUnion(),
         };
 
     private static async Task<Results<PhysicalFileHttpResult, ProblemHttpResult>> GetFileAsync(
         Guid id,
-        IRequestHandler<GetJobFile.GetJobFileRequest, GetJobFile.Outcome> handler,
+        IRequestHandler<GetJobFile.GetJobFileRequest, GetJobFile.GetJobFileOutcome> handler,
         CancellationToken cancellationToken
     )
     {
@@ -101,7 +102,7 @@ internal static class JobsEndpoints
             new GetJobFile.GetJobFileRequest(new JobId(id)),
             cancellationToken
         );
-        return outcome.Value switch
+        return outcome switch
         {
             JobFile file => TypedResults.PhysicalFile(
                 file.Path,
@@ -109,14 +110,20 @@ internal static class JobsEndpoints
                 file.Name,
                 enableRangeProcessing: true
             ),
-            Failure failure => failure.ToProblem(),
-            _ => throw Unreachable.NullUnion(),
+            EngineNotFound => Problems.NotFound(),
+            GetJobFile.NotReady => Problems.Of(
+                StatusCodes.Status409Conflict,
+                "not-ready",
+                "Not ready"
+            ),
+            GetJobFile.Expired => Problems.Of(StatusCodes.Status410Gone, "expired", "Expired"),
+            null => throw Unreachable.NullUnion(),
         };
     }
 
     private static async Task<Results<Accepted, ProblemHttpResult>> RetryAsync(
         Guid id,
-        IRequestHandler<RetryJob.RetryJobRequest, RetryJob.Outcome> handler,
+        IRequestHandler<RetryJob.RetryJobRequest, RetryJob.RetryJobOutcome> handler,
         CancellationToken cancellationToken
     ) =>
         await handler.HandleAsync(
@@ -125,14 +132,20 @@ internal static class JobsEndpoints
         ) switch
         {
             RetryJob.Retried => TypedResults.Accepted(new Uri($"/api/jobs/{id}", UriKind.Relative)),
-            Failure failure => failure.ToProblem(),
+            EngineNotFound => Problems.NotFound(),
+            RetryJob.NotRetryable => Problems.Of(
+                StatusCodes.Status409Conflict,
+                "not-retryable",
+                "Not retryable"
+            ),
+            AlreadyGrabbed grabbed => JobProblems.AlreadyGrabbed(grabbed),
             null => throw Unreachable.NullUnion(),
         };
 
     private static async Task<Results<NoContent, ProblemHttpResult>> MoveAsync(
         Guid id,
         MoveJobRequest request,
-        IRequestHandler<MoveJob.MoveJobRequest, MoveJob.Outcome> handler,
+        IRequestHandler<MoveJob.MoveJobRequest, MoveJob.MoveJobOutcome> handler,
         CancellationToken cancellationToken
     )
     {
@@ -145,14 +158,19 @@ internal static class JobsEndpoints
         ) switch
         {
             MoveJob.Moved => TypedResults.NoContent(),
-            Failure failure => failure.ToProblem(),
+            EngineNotFound => Problems.NotFound(),
+            MoveJob.NotMovable => Problems.Of(
+                StatusCodes.Status409Conflict,
+                "not-movable",
+                "Not movable"
+            ),
             null => throw Unreachable.NullUnion(),
         };
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> RemoveAsync(
         Guid id,
-        IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.Outcome> handler,
+        IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.RemoveJobOutcome> handler,
         CancellationToken cancellationToken
     ) =>
         await handler.HandleAsync(
@@ -161,7 +179,7 @@ internal static class JobsEndpoints
         ) switch
         {
             RemoveJob.Removed => TypedResults.NoContent(),
-            Failure failure => failure.ToProblem(),
+            EngineNotFound => Problems.NotFound(),
             null => throw Unreachable.NullUnion(),
         };
 

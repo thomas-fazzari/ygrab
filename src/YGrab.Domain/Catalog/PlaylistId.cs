@@ -15,7 +15,5 @@ public sealed record PlaylistId
     public string Value { get; }
 
     public static Result<PlaylistId> Create(string value) =>
-        IdCharacters.Validate(value, "playlist id", PREFIX) is { } error
-            ? error
-            : new PlaylistId(value);
+        IdCharacters.Validate(value, PREFIX) is { } error ? error : new PlaylistId(value);
 }

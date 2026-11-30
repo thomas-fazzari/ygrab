@@ -9,6 +9,7 @@ namespace YGrab.Domain;
 public sealed record Isrc
 {
     private const int LENGTH = 12;
+    private const string INVALID_CODE = "isrc.invalid";
 
     private static readonly SearchValues<char> _allowed = SearchValues.Create(
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -19,9 +20,7 @@ public sealed record Isrc
     public string Value { get; }
 
     public static Result<Isrc> Create(string value) =>
-        IsValid(value)
-            ? new Isrc(value)
-            : new ValidationError($"The ISRC is not {LENGTH} characters from A-Z and 0-9.");
+        IsValid(value) ? new Isrc(value) : new ValidationError(INVALID_CODE);
 
     private static bool IsValid(string? value) =>
         value is { Length: LENGTH } && !value.AsSpan().ContainsAnyExcept(_allowed);

@@ -15,7 +15,7 @@ namespace YGrab.Engine.Jobs;
 /// </para>
 /// <para>
 /// A job that finished longer ago than <see cref="Retention.History"/> is removed with its row
-/// and its files, through <see cref="RemoveJob"/>.
+/// and its files.
 /// </para>
 /// <para>
 /// A failed job keeps its state and loses its folder.
@@ -34,7 +34,7 @@ public static partial class ExpireJobs
     internal sealed partial class Handler(
         JobRegistry jobs,
         IJobOutput output,
-        IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.Outcome> removeJob,
+        JobRemoval removal,
         TimeProvider timeProvider,
         ILogger<Handler> logger
     ) : IRequestHandler<ExpireJobsRequest, Done>
@@ -74,7 +74,7 @@ public static partial class ExpireJobs
 
             if (retention.RemovedAt(job) < now)
             {
-                await removeJob.HandleAsync(new RemoveJob.RemoveJobRequest(id), cancellationToken);
+                await removal.RemoveAsync(id);
                 return;
             }
 

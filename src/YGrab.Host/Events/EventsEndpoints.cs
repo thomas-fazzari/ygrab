@@ -25,7 +25,7 @@ internal static class EventsEndpoints
 
     private static ServerSentEventsResult<string> Stream(
         ChangeFeed feed,
-        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.Outcome> listJobs,
+        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.ListJobsOutcome> listJobs,
         IRequestHandler<GetCooldown.GetCooldownRequest, Cooldown> getCooldown,
         IRetentionSource retention,
         IHostApplicationLifetime lifetime,
@@ -50,7 +50,7 @@ internal static class EventsEndpoints
     // and sees one twice at worst
     private static async IAsyncEnumerable<SseItem<string>> RelayAsync(
         ChangeFeed feed,
-        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.Outcome> listJobs,
+        IRequestHandler<ListJobs.ListJobsRequest, ListJobs.ListJobsOutcome> listJobs,
         IRequestHandler<GetCooldown.GetCooldownRequest, Cooldown> getCooldown,
         IRetentionSource retention,
         IHostApplicationLifetime lifetime,
@@ -69,13 +69,13 @@ internal static class EventsEndpoints
                 new ListJobs.ListJobsRequest(ListJobs.MAX_LIMIT),
                 cancellationToken
             )
-        ).Value switch
+        ) switch
         {
             ListJobs.Listed listed => listed.Jobs,
-            Failure failure => throw new InvalidOperationException(
-                $"The snapshot limit is invalid: {failure}"
+            Invalid invalid => throw new InvalidOperationException(
+                $"The snapshot limit is invalid: {invalid}"
             ),
-            _ => throw Unreachable.NullUnion(),
+            null => throw Unreachable.NullUnion(),
         };
         var cooldown = await getCooldown.HandleAsync(
             new GetCooldown.GetCooldownRequest(),

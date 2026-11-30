@@ -15,7 +15,5 @@ public sealed record BrowseId
     public string Value { get; }
 
     public static Result<BrowseId> Create(string value) =>
-        IdCharacters.Validate(value, "browse id", PREFIX) is { } error
-            ? error
-            : new BrowseId(value);
+        IdCharacters.Validate(value, PREFIX) is { } error ? error : new BrowseId(value);
 }

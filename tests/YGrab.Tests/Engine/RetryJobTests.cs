@@ -36,7 +36,7 @@ public sealed class RetryJobTests
         );
 
         retried.Value.Should().BeOfType<RetryJob.Retried>();
-        again.Value.Should().BeOfType<NotRetryable>();
+        again.Value.Should().BeOfType<RetryJob.NotRetryable>();
         refused.Value.Should().BeOfType<AlreadyGrabbed>().Which.Previous.Id.Should().Be(first.Id);
         rig.Jobs.Get(first.Id)!.State.Should().BeOfType<JobState.Queued>();
         rig.Store.Jobs[first.Id].State.Should().BeOfType<JobState.Queued>();

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using YGrab.Domain;
-using YGrab.Engine;
 using YGrab.Engine.Jobs;
 using YGrab.Tests.Fakes;
 
@@ -30,7 +29,7 @@ public sealed class MoveJobTests
 
         top.Value.Should().BeOfType<MoveJob.Moved>();
         last.Value.Should().BeOfType<MoveJob.Moved>();
-        running.Value.Should().BeOfType<NotMovable>();
+        running.Value.Should().BeOfType<MoveJob.NotMovable>();
         rig.Jobs.Queued().Select(job => job.Id).Should().Equal(third.Id, second.Id, first.Id);
         rig.Store.Jobs[third.Id].QueueRank.Should().Be(rig.Jobs.Get(third.Id)!.QueueRank);
 
@@ -55,7 +54,7 @@ public sealed class MoveJobTests
         rig.Jobs.Queued().Select(job => job.Id).Should().Equal(second.Id, failed.Id, first.Id);
     }
 
-    private static ValueTask<MoveJob.Outcome> MoveAsync(
+    private static ValueTask<MoveJob.MoveJobOutcome> MoveAsync(
         JobRig rig,
         JobId id,
         MoveJob.Destination to

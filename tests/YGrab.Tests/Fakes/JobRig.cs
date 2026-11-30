@@ -27,11 +27,12 @@ internal sealed class JobRig
         Catalog = new FakeCatalog(release);
         Start = new StartJob.Handler(Jobs, signal, Time);
         Restore = new RestoreJobs.Handler(Jobs, Cooldown, Store, signal);
-        Remove = new RemoveJob.Handler(Jobs, activeStep, Store, Output, signal);
+        var removal = new JobRemoval(Jobs, activeStep, Store, Output, signal);
+        Remove = new RemoveJob.Handler(removal);
         Expire = new ExpireJobs.Handler(
             Jobs,
             Output,
-            Remove,
+            removal,
             Time,
             NullLogger<ExpireJobs.Handler>.Instance
         );
@@ -76,25 +77,28 @@ internal sealed class JobRig
 
     public CooldownHolder Cooldown { get; }
 
-    public IRequestHandler<StartJob.StartJobRequest, StartJob.Outcome> Start { get; }
+    public IRequestHandler<StartJob.StartJobRequest, StartJob.StartJobOutcome> Start { get; }
 
     public IRequestHandler<RestoreJobs.RestoreJobsRequest, Done> Restore { get; }
 
     public IRequestHandler<ExpireJobs.ExpireJobsRequest, Done> Expire { get; }
 
-    public IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.Outcome> Remove { get; }
+    public IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.RemoveJobOutcome> Remove { get; }
 
-    public IRequestHandler<RetryJob.RetryJobRequest, RetryJob.Outcome> Retry { get; }
+    public IRequestHandler<RetryJob.RetryJobRequest, RetryJob.RetryJobOutcome> Retry { get; }
 
-    public IRequestHandler<MoveJob.MoveJobRequest, MoveJob.Outcome> Move { get; }
+    public IRequestHandler<MoveJob.MoveJobRequest, MoveJob.MoveJobOutcome> Move { get; }
 
     public IRequestHandler<EndCooldown.EndCooldownRequest, Done> EndCooldown { get; }
 
-    public IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.Outcome> Advance { get; }
+    public IRequestHandler<
+        AdvanceJobs.AdvanceJobsRequest,
+        AdvanceJobs.AdvanceJobsOutcome
+    > Advance { get; }
 
-    public async ValueTask<AdvanceJobs.Outcome> AdvanceAsync(int steps)
+    public async ValueTask<AdvanceJobs.AdvanceJobsOutcome> AdvanceAsync(int steps)
     {
-        AdvanceJobs.Outcome outcome = default;
+        AdvanceJobs.AdvanceJobsOutcome outcome = default;
         for (var step = 0; step < steps; step++)
         {
             outcome = await Advance.HandleAsync(
