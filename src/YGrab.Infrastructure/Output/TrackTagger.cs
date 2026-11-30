@@ -23,6 +23,15 @@ namespace YGrab.Infrastructure.Output;
 /// <c>ARTIST</c> and <c>ALBUMARTIST</c> hold the credit that <see cref="ReleaseNaming.Credit"/> builds, as Picard does.
 /// </para>
 /// <para>
+/// The lyrics go to <c>LYRICS</c> in Opus and to <c>©lyr</c> in M4A, as unsynchronized lyrics, so
+/// ATL keeps an LRC text as it is. A track without lyrics loses the field.
+/// </para>
+/// <para>
+/// ATL splits a Vorbis value at each <see cref="Settings.DisplayValueSeparator"/>, which is <c>;</c>
+/// by default and would cut the lyrics and the titles that contain it. The host sets it to
+/// <see cref="VALUE_SEPARATOR"/>.
+/// </para>
+/// <para>
 /// ATL has three pitfalls here. <see cref="Track.OriginalReleaseDate"/> writes <c>ORIGINALDATE </c>
 /// with a trailing space in Vorbis, so the original date goes through the additional fields.
 /// <see cref="Track.Year"/> and <see cref="Track.Date"/> share one field. The MP4 atom <c>rtng</c>
@@ -31,6 +40,8 @@ namespace YGrab.Infrastructure.Output;
 /// </remarks>
 internal static class TrackTagger
 {
+    internal const char VALUE_SEPARATOR = '\u001F';
+
     private const string OPUS_EXTENSION = ".opus";
     private const string M4A_EXTENSION = ".m4a";
 
@@ -77,12 +88,14 @@ internal static class TrackTagger
     ];
 
     /// <param name="details">What the provider knows about the release, or null for the tags of YouTube Music only.</param>
+    /// <param name="lyrics">The lyrics of the track, or null for none.</param>
     public static void Write(
         string path,
         Release release,
         ReleaseTrack source,
         Cover? cover,
-        ReleaseDetails? details
+        ReleaseDetails? details,
+        TrackLyrics? lyrics
     )
     {
         var found = details?.Tracks.GetValueOrDefault(source.Number);
@@ -95,6 +108,9 @@ internal static class TrackTagger
         };
         WriteNumbers(track, release, source, details, found);
         WriteDate(track, release, details);
+        track.Lyrics = lyrics is null
+            ? []
+            : [new LyricsInfo { UnsynchronizedLyrics = lyrics.Text }];
         track.EmbeddedPictures.Clear();
         if (cover is not null)
         {

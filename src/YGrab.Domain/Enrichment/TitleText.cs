@@ -86,6 +86,19 @@ public static class TitleText
         return string.IsNullOrWhiteSpace(stripped) ? title : stripped;
     }
 
+    /// <summary>
+    /// The title without the brackets that name an edition or a credit, for a provider search.
+    /// </summary>
+    /// <remarks>
+    /// The text keeps its case and its symbols, since a provider indexes them as written.
+    /// </remarks>
+    public static string Query(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+
+        return Remove(Remove(title, EditionLength), CreditLength).Trim();
+    }
+
     private static string Remove(string text, NoteLength lengthOf)
     {
         var result = new StringBuilder(text.Length);
@@ -155,7 +168,7 @@ public static class TitleText
     {
         foreach (var prefix in _creditPrefixes)
         {
-            if (inner.StartsWith(prefix, StringComparison.Ordinal))
+            if (inner.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
 

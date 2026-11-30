@@ -21,6 +21,7 @@ internal sealed class FakeJobOutput : IJobOutput
         Job job,
         Cover? cover,
         ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics,
         CancellationToken cancellationToken
     )
     {

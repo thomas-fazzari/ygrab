@@ -47,6 +47,7 @@ internal sealed class JobRig
             Videos,
             new FakeCoverSource(),
             Enricher,
+            Lyrics,
             Output,
             new Random(SEED),
             Time,
@@ -66,6 +67,8 @@ internal sealed class JobRig
     public FakeCatalog Catalog { get; }
 
     public FakeReleaseEnricher Enricher { get; } = new();
+
+    public FakeLyricsSource Lyrics { get; } = new();
 
     public FakeJobOutput Output { get; } = new();
 

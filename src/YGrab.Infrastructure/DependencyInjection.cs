@@ -3,6 +3,8 @@
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Mime;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
@@ -14,6 +16,7 @@ using YGrab.Infrastructure.Database;
 using YGrab.Infrastructure.Deezer;
 using YGrab.Infrastructure.Diagnostics;
 using YGrab.Infrastructure.Jobs;
+using YGrab.Infrastructure.Lrclib;
 using YGrab.Infrastructure.Output;
 using YGrab.Infrastructure.YtDlp;
 
@@ -51,6 +54,7 @@ public static class YGrabInfrastructureServiceCollectionExtensions
 
             // ATL settings are process-wide
             ATL.Settings.OutputStacktracesToConsole = false;
+            ATL.Settings.DisplayValueSeparator = TrackTagger.VALUE_SEPARATOR;
 
             services.AddSingleton<IJobOutput, JobOutput>();
             services.AddSingleton<ICoverSource, HttpCoverSource>();
@@ -70,6 +74,30 @@ public static class YGrabInfrastructureServiceCollectionExtensions
                     client.MaxResponseContentBufferSize = DeezerEnricher.MAX_RESPONSE_BYTES;
                 })
                 .AddStandardResilienceHandler(RetryExceptTooManyRequests);
+            services.AddSingleton<ILyricsSource, LrclibLyricsSource>();
+            services
+                .AddHttpClient(LrclibLyricsSource.CLIENT_NAME, client =>
+                {
+                    client.BaseAddress = new Uri(LrclibLyricsSource.BASE_ADDRESS);
+                    client.DefaultRequestHeaders.UserAgent.Add(
+                        new ProductInfoHeaderValue(
+                            LrclibLyricsSource.USER_AGENT_PRODUCT,
+                            ProductVersion()
+                        )
+                    );
+                    client.DefaultRequestHeaders.UserAgent.Add(
+                        new ProductInfoHeaderValue($"({LrclibLyricsSource.PROJECT_URL})")
+                    );
+                    client.DefaultRequestHeaders.Accept.Add(
+                        new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json)
+                    );
+                    client.MaxResponseContentBufferSize = LrclibLyricsSource.MAX_RESPONSE_BYTES;
+                })
+                .AddStandardResilienceHandler(options =>
+                {
+                    RetryExceptTooManyRequests(options);
+                    options.Retry.MaxRetryAttempts = LrclibLyricsSource.MAX_RETRIES;
+                });
             services.AddSingleton(typeof(LastValidOptions<>));
             services.AddSingleton<IRetentionSource, OptionsRetentionSource>();
             services.AddSingleton<IComponentVersions, ToolVersions>();
@@ -91,6 +119,11 @@ public static class YGrabInfrastructureServiceCollectionExtensions
                 HttpClientResiliencePredicates.IsTransient(args.Outcome)
                     && args.Outcome.Result?.StatusCode is not HttpStatusCode.TooManyRequests
             );
+
+    private static string? ProductVersion() =>
+        typeof(YGrabInfrastructureServiceCollectionExtensions)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
 
     private static void FailOnUnknownKeys(BinderOptions options) =>
         options.ErrorOnUnknownConfiguration = true;

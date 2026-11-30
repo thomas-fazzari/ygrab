@@ -20,14 +20,16 @@ public interface IJobOutput
     /// </para>
     /// <para>
     /// A run that an earlier crash interrupted can package the same job again, and the result is the
-    /// same, including the tags that come from the provider.
+    /// same, including the tags and the lyrics that come from the providers.
     /// </para>
     /// </remarks>
     /// <param name="details">What the provider knows about the release, or null for the tags of YouTube Music only.</param>
+    /// <param name="lyrics">The lyrics by <see cref="ReleaseTrack.Number"/>, without the tracks that have none.</param>
     ValueTask<PackagedFile> PackageAsync(
         Job job,
         Cover? cover,
         ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics,
         CancellationToken cancellationToken
     );
 
