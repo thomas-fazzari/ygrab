@@ -4,7 +4,7 @@
 using CSnakes.Runtime;
 using YGrab.Domain;
 
-namespace YGrab.Infrastructure.Python.Extensions;
+namespace YGrab.Infrastructure.Python.Catalog;
 
 internal static class PythonInvocationExceptionExtensions
 {

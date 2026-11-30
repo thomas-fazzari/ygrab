@@ -6,7 +6,6 @@ using CSnakes.Runtime;
 using YGrab.Domain;
 using YGrab.Engine.Diagnostics;
 using YGrab.Engine.Jobs;
-using YGrab.Infrastructure.Python.Extensions;
 
 namespace YGrab.Infrastructure.Python.Catalog;
 
