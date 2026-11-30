@@ -10,14 +10,24 @@ public sealed record JobFile(string Path, string Name);
 
 public static class GetJobFile
 {
-    public sealed record GetJobFileRequest(JobId Id) : IQuery<Outcome>;
+    public sealed record GetJobFileRequest(JobId Id) : IQuery<GetJobFileOutcome>;
 
-    public readonly union Outcome(JobFile, NotFound, NotReady, Expired);
+    /// <summary>
+    /// The job has no file yet.
+    /// </summary>
+    public sealed record NotReady : Failure;
+
+    /// <summary>
+    /// The file of the job is deleted.
+    /// </summary>
+    public sealed record Expired : Failure;
+
+    public readonly union GetJobFileOutcome(JobFile, NotFound, NotReady, Expired);
 
     internal sealed class Handler(JobRegistry jobs, IJobOutput output)
-        : IRequestHandler<GetJobFileRequest, Outcome>
+        : IRequestHandler<GetJobFileRequest, GetJobFileOutcome>
     {
-        public ValueTask<Outcome> HandleAsync(
+        public ValueTask<GetJobFileOutcome> HandleAsync(
             GetJobFileRequest request,
             CancellationToken cancellationToken
         )
@@ -27,7 +37,7 @@ public static class GetJobFile
             return ValueTask.FromResult(Find(request.Id));
         }
 
-        private Outcome Find(JobId id) =>
+        private GetJobFileOutcome Find(JobId id) =>
             jobs.Get(id) switch
             {
                 null => new NotFound(),
@@ -37,7 +47,7 @@ public static class GetJobFile
                 _ => new NotReady(),
             };
 
-        private Outcome File(JobId id, string name) =>
+        private GetJobFileOutcome File(JobId id, string name) =>
             output.FindFile(id, name) is { } path ? new JobFile(path, name) : new Expired();
     }
 }

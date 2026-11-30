@@ -20,8 +20,7 @@ namespace YGrab.Domain;
 /// </remarks>
 public static class VideoLink
 {
-    public const string INVALID_MESSAGE =
-        "Video mode takes a link to one YouTube video. An album downloads as music.";
+    public const string INVALID_CODE = "video_link.invalid";
 
     internal const string WATCH_PATH = "/watch";
     internal const string VIDEO_PARAMETER = "v";
@@ -34,7 +33,7 @@ public static class VideoLink
 
         return Find(uri) is { } videoId
             ? new Result<VideoId>(videoId)
-            : new ValidationError(INVALID_MESSAGE);
+            : new ValidationError(INVALID_CODE);
     }
 
     private static VideoId? Find(Uri uri)

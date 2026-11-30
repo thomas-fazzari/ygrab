@@ -11,8 +11,8 @@ namespace YGrab.Domain;
 /// </remarks>
 public closed record JobRequest
 {
-    private const string UNKNOWN_MODE_MESSAGE = "The mode is not audio or video.";
-    private const string UNKNOWN_QUALITY_MESSAGE = "The quality is not one of the video qualities.";
+    public const string UNKNOWN_MODE_CODE = "job_request.unknown_mode";
+    public const string UNKNOWN_QUALITY_CODE = "job_request.unknown_quality";
 
     public sealed record Audio(MusicLink Link) : JobRequest;
 
@@ -24,18 +24,18 @@ public closed record JobRequest
         ArgumentNullException.ThrowIfNull(url);
 
         if (!Enum.IsDefined(mode))
-            return new ValidationError(UNKNOWN_MODE_MESSAGE, nameof(mode));
+            return new ValidationError(UNKNOWN_MODE_CODE, nameof(mode));
 
         if (mode is JobMode.Video && !Enum.IsDefined(quality))
-            return new ValidationError(UNKNOWN_QUALITY_MESSAGE, nameof(quality));
+            return new ValidationError(UNKNOWN_QUALITY_CODE, nameof(quality));
 
         return Find(url, mode, quality) is { } request
             ? new Result<JobRequest>(request)
-            : new ValidationError(InvalidLinkMessage(mode));
+            : new ValidationError(InvalidLinkCode(mode));
     }
 
-    public static string InvalidLinkMessage(JobMode mode) =>
-        mode is JobMode.Video ? VideoLink.INVALID_MESSAGE : MusicLink.INVALID_MESSAGE;
+    public static string InvalidLinkCode(JobMode mode) =>
+        mode is JobMode.Video ? VideoLink.INVALID_CODE : MusicLink.INVALID_CODE;
 
     private static JobRequest? Find(Uri url, JobMode mode, VideoQuality quality) =>
         mode switch

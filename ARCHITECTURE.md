@@ -24,7 +24,12 @@ Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or 
 
 ## Conventions
 
-- A use case goes to one file holding its `<UseCase>Request` record, which implements `ICommand<TOutcome>` or `IQuery<TResult>`, its `Handler`, which implements `IRequestHandler<TRequest, TResponse>`, and a `union` of outcomes. There is no mediator.
+- A use case is a static class `<Feature>` in the file `<Feature>Handler.cs`, under `Engine/Features/`. It nests its public `<Feature>Request` record, which implements `ICommand<TOutcome>` or `IQuery<TResult>`, its internal `Handler`, which implements `IRequestHandler<TRequest, TResponse>`, and a public `union <Feature>Outcome`. A handler that returns a shared type (`Done`, `Cooldown`, `Status`) has no outcome union. There is no mediator.
+- `Engine/Features/` groups the use cases by area (`Jobs`, `Processing`, `Cooldown`, `Diagnostics`), next to the services that several of them share, such as `JobRegistry`. A `Ports/` folder in each area holds the port interfaces that the area uses. `Engine/Cqrs/` holds the handler contracts, the shared outcomes and the decorator.
+- A failure case derives from `Failure`. `Invalid`, `NotFound` and `AlreadyGrabbed` are shared. A case that only one use case reports is nested in its static class (`RetryJob.NotRetryable` for example).
+- A use case never references the nested types of another use case. Logic that two use cases need goes to an internal service (`JobRemoval` for example). An architecture test enforces this.
+- A validation failure carries a stable code such as `music_link.invalid`, never a message. The Host maps the code to the text of the answer.
+- One decorator wraps every handler. It traces the call when a listener is attached, and it logs each `Failure` outcome at the debug level.
 - The Domain owns every policy. An adapter only translates I/O and classifies errors into a `RemoteFailure`.
 - A limit, a timeout or a pause is a named constant. Docs name the constant, never its value.
 

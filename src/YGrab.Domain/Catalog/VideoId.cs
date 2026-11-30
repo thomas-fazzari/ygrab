@@ -10,5 +10,5 @@ public sealed record VideoId
     public string Value { get; }
 
     public static Result<VideoId> Create(string value) =>
-        IdCharacters.Validate(value, "video id") is { } error ? error : new VideoId(value);
+        IdCharacters.Validate(value) is { } error ? error : new VideoId(value);
 }

@@ -10,7 +10,7 @@ namespace YGrab.Engine.Jobs;
 /// </summary>
 public static class MoveJob
 {
-    public sealed record MoveJobRequest(JobId Id, Destination To) : ICommand<Outcome>;
+    public sealed record MoveJobRequest(JobId Id, Destination To) : ICommand<MoveJobOutcome>;
 
     public closed record Destination
     {
@@ -21,11 +21,14 @@ public static class MoveJob
 
     public sealed record Moved;
 
-    public readonly union Outcome(Moved, NotFound, NotMovable);
+    public sealed record NotMovable : Failure;
 
-    internal sealed class Handler(JobRegistry jobs) : IRequestHandler<MoveJobRequest, Outcome>
+    public readonly union MoveJobOutcome(Moved, NotFound, NotMovable);
+
+    internal sealed class Handler(JobRegistry jobs)
+        : IRequestHandler<MoveJobRequest, MoveJobOutcome>
     {
-        public async ValueTask<Outcome> HandleAsync(
+        public async ValueTask<MoveJobOutcome> HandleAsync(
             MoveJobRequest request,
             CancellationToken cancellationToken
         )

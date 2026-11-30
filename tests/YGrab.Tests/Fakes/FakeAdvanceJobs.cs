@@ -9,15 +9,15 @@ namespace YGrab.Tests.Fakes;
 /// <summary>
 /// Answers the first call with a given outcome and every later call with <see cref="AdvanceJobs.Idle"/>.
 /// </summary>
-internal sealed class FakeAdvanceJobs(TimeProvider time, AdvanceJobs.Outcome first)
-    : IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.Outcome>
+internal sealed class FakeAdvanceJobs(TimeProvider time, AdvanceJobs.AdvanceJobsOutcome first)
+    : IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.AdvanceJobsOutcome>
 {
     private int _calls;
 
     public TaskCompletionSource<DateTimeOffset> SecondCall { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ValueTask<AdvanceJobs.Outcome> HandleAsync(
+    public ValueTask<AdvanceJobs.AdvanceJobsOutcome> HandleAsync(
         AdvanceJobs.AdvanceJobsRequest request,
         CancellationToken cancellationToken
     )
@@ -27,6 +27,6 @@ internal sealed class FakeAdvanceJobs(TimeProvider time, AdvanceJobs.Outcome fir
             return ValueTask.FromResult(first);
 
         SecondCall.TrySetResult(time.GetUtcNow());
-        return ValueTask.FromResult<AdvanceJobs.Outcome>(new AdvanceJobs.Idle());
+        return ValueTask.FromResult<AdvanceJobs.AdvanceJobsOutcome>(new AdvanceJobs.Idle());
     }
 }

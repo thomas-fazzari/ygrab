@@ -7,20 +7,20 @@ namespace YGrab.Engine.Jobs;
 
 public static class GetJob
 {
-    public sealed record GetJobRequest(JobId Id) : IQuery<Outcome>;
+    public sealed record GetJobRequest(JobId Id) : IQuery<GetJobOutcome>;
 
-    public readonly union Outcome(Job, NotFound);
+    public readonly union GetJobOutcome(Job, NotFound);
 
-    internal sealed class Handler(JobRegistry jobs) : IRequestHandler<GetJobRequest, Outcome>
+    internal sealed class Handler(JobRegistry jobs) : IRequestHandler<GetJobRequest, GetJobOutcome>
     {
-        public ValueTask<Outcome> HandleAsync(
+        public ValueTask<GetJobOutcome> HandleAsync(
             GetJobRequest request,
             CancellationToken cancellationToken
         )
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            return ValueTask.FromResult<Outcome>(
+            return ValueTask.FromResult<GetJobOutcome>(
                 jobs.Get(request.Id) is { } job ? job : new NotFound()
             );
         }

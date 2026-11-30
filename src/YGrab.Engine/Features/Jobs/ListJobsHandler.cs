@@ -9,26 +9,27 @@ public static class ListJobs
 {
     public const int MAX_LIMIT = 1000;
 
-    private const string LIMIT_MESSAGE = "The limit is not between 1 and the maximum.";
+    public const string LIMIT_CODE = "list_jobs.limit_out_of_range";
 
-    public sealed record ListJobsRequest(int Limit) : IQuery<Outcome>;
+    public sealed record ListJobsRequest(int Limit) : IQuery<ListJobsOutcome>;
 
     public sealed record Listed(ImmutableArray<Job> Jobs);
 
-    public readonly union Outcome(Listed, Invalid);
+    public readonly union ListJobsOutcome(Listed, Invalid);
 
-    internal sealed class Handler(JobRegistry jobs) : IRequestHandler<ListJobsRequest, Outcome>
+    internal sealed class Handler(JobRegistry jobs)
+        : IRequestHandler<ListJobsRequest, ListJobsOutcome>
     {
-        public ValueTask<Outcome> HandleAsync(
+        public ValueTask<ListJobsOutcome> HandleAsync(
             ListJobsRequest request,
             CancellationToken cancellationToken
         )
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            return ValueTask.FromResult<Outcome>(
+            return ValueTask.FromResult<ListJobsOutcome>(
                 request.Limit is < 1 or > MAX_LIMIT
-                    ? new Invalid(nameof(ListJobsRequest.Limit), LIMIT_MESSAGE)
+                    ? new Invalid(nameof(ListJobsRequest.Limit), LIMIT_CODE)
                     : new Listed(jobs.List(request.Limit))
             );
         }

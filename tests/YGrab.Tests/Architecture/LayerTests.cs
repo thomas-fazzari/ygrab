@@ -106,7 +106,41 @@ public sealed class LayerTests
             .HaveNameEndingWith("Handler")
             .Should()
             .ImplementInterface(typeof(IRequestHandler<,>))
+            .AndShould()
+            .BeInternal()
             .Check(_model);
+
+    [Fact]
+    public void Engine_requests_and_outcomes_are_public() =>
+        Types()
+            .That()
+            .HaveNameEndingWith("Request")
+            .Or()
+            .HaveNameEndingWith("Outcome")
+            .And()
+            .ResideInAssembly(_engine)
+            .Should()
+            .BePublic()
+            .Check(_model);
+
+    [Fact]
+    public void Use_cases_never_reference_the_nested_types_of_another_use_case()
+    {
+        var useCases = _engine.GetTypes().Where(IsUseCase).ToArray();
+        foreach (var useCase in useCases)
+        {
+            var others = useCases
+                .Where(other => other != useCase)
+                .SelectMany(other => NestedTypes(other).Prepend(other));
+            Types()
+                .That()
+                .Are(ModelTypes(NestedTypes(useCase).Prepend(useCase)))
+                .Should()
+                .NotDependOnAny(Types().That().Are(ModelTypes(others)))
+                .Because(useCase.Name)
+                .Check(_model);
+        }
+    }
 
     [Fact]
     public void Infrastructure_and_host_use_handler_interfaces_not_handler_classes() =>
@@ -150,6 +184,29 @@ public sealed class LayerTests
                 && returnType.GetGenericTypeDefinition() == typeof(Result<>)
                 && returnType.GetGenericArguments()[0] == type
             );
+
+    // A static class that declares a nested Handler (StartJob for example)
+    private static bool IsUseCase(System.Type type) =>
+        type is { IsAbstract: true, IsSealed: true, IsNested: false }
+        && type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
+            .Any(nested =>
+                nested
+                    .GetInterfaces()
+                    .Any(contract =>
+                        contract.IsGenericType
+                        && contract.GetGenericTypeDefinition() == typeof(IRequestHandler<,>)
+                    )
+            );
+
+    private static IEnumerable<System.Type> NestedTypes(System.Type type) =>
+        type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
+            .SelectMany(nested => NestedTypes(nested).Prepend(nested));
+
+    private static IEnumerable<ArchUnitNET.Domain.IType> ModelTypes(IEnumerable<System.Type> types)
+    {
+        var names = types.Select(type => type.FullName).ToHashSet(StringComparer.Ordinal);
+        return _model.Types.Where(type => names.Contains(type.FullName));
+    }
 
     private static GivenTypesConjunction AssemblyTypes(params Assembly[] assemblies)
     {

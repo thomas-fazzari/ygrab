@@ -36,7 +36,7 @@ public static partial class AdvanceJobs
 {
     private const string REMOVED_STATE = "Removed";
 
-    public sealed record AdvanceJobsRequest : ICommand<Outcome>;
+    public sealed record AdvanceJobsRequest : ICommand<AdvanceJobsOutcome>;
 
     public sealed record Idle;
 
@@ -45,7 +45,7 @@ public static partial class AdvanceJobs
 
     public sealed record Stepped;
 
-    public readonly union Outcome(Idle, WaitUntil, Stepped);
+    public readonly union AdvanceJobsOutcome(Idle, WaitUntil, Stepped);
 
     internal sealed partial class Handler(
         JobRegistry jobs,
@@ -62,9 +62,9 @@ public static partial class AdvanceJobs
         TimeProvider timeProvider,
         JobMetrics metrics,
         ILogger<Handler> logger
-    ) : IRequestHandler<AdvanceJobsRequest, Outcome>
+    ) : IRequestHandler<AdvanceJobsRequest, AdvanceJobsOutcome>
     {
-        public async ValueTask<Outcome> HandleAsync(
+        public async ValueTask<AdvanceJobsOutcome> HandleAsync(
             AdvanceJobsRequest request,
             CancellationToken cancellationToken
         )
@@ -118,7 +118,7 @@ public static partial class AdvanceJobs
             }
         }
 
-        private async ValueTask<Outcome> RunAsync(
+        private async ValueTask<AdvanceJobsOutcome> RunAsync(
             Job job,
             DateTimeOffset now,
             CancellationToken cancellationToken
@@ -164,7 +164,7 @@ public static partial class AdvanceJobs
             }
         }
 
-        private async ValueTask<Outcome> ResolveAsync(
+        private async ValueTask<AdvanceJobsOutcome> ResolveAsync(
             Job job,
             MusicLink link,
             JobMetrics.StepRun run,
@@ -194,7 +194,7 @@ public static partial class AdvanceJobs
             };
         }
 
-        private async ValueTask<Outcome> DownloadAsync(
+        private async ValueTask<AdvanceJobsOutcome> DownloadAsync(
             Job job,
             JobTrack track,
             JobMetrics.StepRun run,
@@ -232,7 +232,7 @@ public static partial class AdvanceJobs
             };
         }
 
-        private async ValueTask<Outcome> DownloadVideoAsync(
+        private async ValueTask<AdvanceJobsOutcome> DownloadVideoAsync(
             Job job,
             JobRequest.Video video,
             JobMetrics.StepRun run,
@@ -270,7 +270,10 @@ public static partial class AdvanceJobs
             };
         }
 
-        private async ValueTask<Outcome> PackageAsync(Job job, CancellationToken cancellationToken)
+        private async ValueTask<AdvanceJobsOutcome> PackageAsync(
+            Job job,
+            CancellationToken cancellationToken
+        )
         {
             var now = timeProvider.GetUtcNow();
             var packaging = await jobs.UpdateAsync(
@@ -345,7 +348,7 @@ public static partial class AdvanceJobs
             return found.ToImmutable();
         }
 
-        private async ValueTask<Outcome> FailAsync(
+        private async ValueTask<AdvanceJobsOutcome> FailAsync(
             Job job,
             RemoteFailure failure,
             JobMetrics.StepRun run,
@@ -373,7 +376,7 @@ public static partial class AdvanceJobs
             return hit.Until is { } until ? new WaitUntil(until, now) : new Stepped();
         }
 
-        private Outcome Pause(Job? job)
+        private AdvanceJobsOutcome Pause(Job? job)
         {
             var pause = timeProvider.GetUtcNow() + Pacing.Pause(random.Next(Pacing.PAUSE_CHOICES));
             return job?.RetryAt is { } retryAt

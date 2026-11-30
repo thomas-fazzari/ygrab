@@ -3,7 +3,6 @@
 
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using YGrab.Host.Extensions;
 
 namespace YGrab.Host;
 
@@ -13,7 +12,7 @@ internal sealed class GlobalExceptionHandler(
     IHostEnvironment environment
 ) : IExceptionHandler
 {
-    internal const string BAD_REQUEST_TYPE = FailureExtensions.TYPE_PREFIX + "bad-request";
+    internal const string BAD_REQUEST_TYPE = Problems.TYPE_PREFIX + "bad-request";
 
     public ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -37,7 +36,7 @@ internal sealed class GlobalExceptionHandler(
                 new ProblemDetails
                 {
                     Status = StatusCodes.Status500InternalServerError,
-                    Type = FailureExtensions.TYPE_PREFIX + "unexpected",
+                    Type = Problems.TYPE_PREFIX + "unexpected",
                     Title = "Unexpected error",
                     Detail = environment.IsDevelopment() ? exception.ToString() : null,
                 }

@@ -10,7 +10,7 @@ namespace YGrab.Domain;
 /// </summary>
 public closed record MusicLink
 {
-    public const string INVALID_MESSAGE = "Paste a YouTube Music album or track link.";
+    public const string INVALID_CODE = "music_link.invalid";
 
     private const string BROWSE_PATH = "/browse/";
 
@@ -20,7 +20,7 @@ public closed record MusicLink
 
         return Find(uri) is { } link
             ? new Result<MusicLink>(link)
-            : new ValidationError(INVALID_MESSAGE);
+            : new ValidationError(INVALID_CODE);
     }
 
     private static MusicLink? Find(Uri uri)
