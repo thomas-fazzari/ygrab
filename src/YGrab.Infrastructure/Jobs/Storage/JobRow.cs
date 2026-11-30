@@ -4,7 +4,6 @@
 using System.Text.Json;
 using YGrab.Domain;
 using YGrab.Infrastructure.Database;
-using YGrab.Infrastructure.Database.Extensions;
 
 namespace YGrab.Infrastructure.Jobs;
 

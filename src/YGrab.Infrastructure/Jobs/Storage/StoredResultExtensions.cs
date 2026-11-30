@@ -3,7 +3,7 @@
 
 using YGrab.Domain;
 
-namespace YGrab.Infrastructure.Database.Extensions;
+namespace YGrab.Infrastructure.Jobs;
 
 internal static class StoredResultExtensions
 {
