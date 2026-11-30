@@ -213,6 +213,24 @@ internal sealed partial class LrclibLyricsSource(
             null => throw Unreachable.NullUnion(),
         };
 
+    private sealed record Query(string Title, string Artist, int Seconds);
+
+    private sealed class Session(HttpClient client)
+    {
+        public HttpClient Client { get; } = client;
+
+        public bool Requested { get; set; }
+    }
+
+    /// <param name="Failure">The failure of a request without a body.</param>
+    private readonly record struct Reply<T>(T? Body, LyricsFailure Failure)
+        where T : class
+    {
+        public static Reply<T> Found(T body) => new(body, default);
+
+        public static Reply<T> Missed(LyricsFailure failure) => new(null, failure);
+    }
+
     [LoggerMessage(
         Level = LogLevel.Warning,
         Message = "LRCLIB is {Failure}, so the remaining tracks of the job get no lyrics"
@@ -236,22 +254,4 @@ internal sealed partial class LrclibLyricsSource(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A request to LRCLIB failed")]
     private partial void LogRequestFailed(Exception exception);
-
-    private sealed record Query(string Title, string Artist, int Seconds);
-
-    private sealed class Session(HttpClient client)
-    {
-        public HttpClient Client { get; } = client;
-
-        public bool Requested { get; set; }
-    }
-
-    /// <param name="Failure">The failure of a request without a body.</param>
-    private readonly record struct Reply<T>(T? Body, LyricsFailure Failure)
-        where T : class
-    {
-        public static Reply<T> Found(T body) => new(body, default);
-
-        public static Reply<T> Missed(LyricsFailure failure) => new(null, failure);
-    }
 }

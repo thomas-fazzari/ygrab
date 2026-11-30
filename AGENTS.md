@@ -9,6 +9,9 @@ This repository contains **YGrab**, a .NET 11 app that grabs albums and tracks f
 - A docstring has a one-sentence `<summary>`. Details go in `<remarks>` with one `<para>` per idea and a `<list>` for an enumeration.
 - Use `string.IsNullOrWhiteSpace`, not `string.IsNullOrEmpty`.
 - A fixed set of characters uses `SearchValues`, not a regex.
+- A collection parameter that the method does not change takes `IReadOnlyList`, `IReadOnlyCollection` or `IEnumerable`.
+- A static lookup table is a `FrozenDictionary` or a `FrozenSet`.
+- Log only through `[LoggerMessage]` partial methods, placed last in the type.
 - SQLite columns and stored JSON hold enums as snake_case text codes, mapped with an exhaustive switch both ways that throws on an unknown code.
 - Change only what the task needs, with no interim code. Report unrelated problems instead of fixing them.
 - Ask before you:
