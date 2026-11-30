@@ -15,16 +15,17 @@ namespace YGrab.Engine.Jobs;
 /// A video job never resolves: one download gives the video file and its title.
 /// </para>
 /// <para>
-/// A call runs at most one network step and never waits. It tells the caller how long to wait
-/// before the next call, so that the caller owns every wait.
+/// A call runs at most one network step and never waits, except for the pauses of the lyrics
+/// source between its own requests. It tells the caller how long to wait before the next call, so
+/// that the caller owns every other wait.
 /// </para>
 /// <para>
 /// A rate limit starts the <see cref="Cooldown"/>, and only a packaged job clears it. A ring ends
 /// the wait of the cooldown, so a client that ends the cooldown resumes the jobs.
 /// </para>
 /// <para>
-/// The provider of the extra tags is not YouTube, so its failures change neither the cooldown nor
-/// the retries of the job.
+/// The providers of the extra tags and of the lyrics are not YouTube, so their failures change
+/// neither the cooldown nor the retries of the job.
 /// </para>
 /// <para>
 /// A job that a client removes during its step stops the step, which then ends with the same pause
@@ -55,6 +56,7 @@ public static partial class AdvanceJobs
         IVideoSource videos,
         ICoverSource covers,
         IReleaseEnricher enricher,
+        ILyricsSource lyricsSource,
         IJobOutput output,
         Random random,
         TimeProvider timeProvider,
@@ -282,6 +284,7 @@ public static partial class AdvanceJobs
             Cover? cover = null;
             ReleaseDetails? details = null;
             EnrichmentFailure? enrichmentFailure = null;
+            var lyrics = ImmutableDictionary<int, TrackLyrics>.Empty;
             if (packaging.Release is { } release)
             {
                 cover = await covers.FetchAsync(release.CoverUrl, cancellationToken);
@@ -299,9 +302,16 @@ public static partial class AdvanceJobs
                 }
 
                 metrics.RecordEnrichment(enrichmentFailure);
+                lyrics = await FindLyricsAsync(packaging, release, cancellationToken);
             }
 
-            var file = await output.PackageAsync(packaging, cover, details, cancellationToken);
+            var file = await output.PackageAsync(
+                packaging,
+                cover,
+                details,
+                lyrics,
+                cancellationToken
+            );
             var finished = timeProvider.GetUtcNow();
             var done = await jobs.UpdateAsync(
                 job.Id,
@@ -311,6 +321,28 @@ public static partial class AdvanceJobs
 
             await cooldown.UpdateAsync(current => current.Clear());
             return Pause(done);
+        }
+
+        private async ValueTask<ImmutableDictionary<int, TrackLyrics>> FindLyricsAsync(
+            Job job,
+            Release release,
+            CancellationToken cancellationToken
+        )
+        {
+            var tracks = job
+                .Tracks.Where(track => track.State is TrackState.Done)
+                .Select(track => track.Track)
+                .ToList();
+            var outcomes = await lyricsSource.FindAsync(release, tracks, cancellationToken);
+            var found = ImmutableDictionary.CreateBuilder<int, TrackLyrics>();
+            foreach (var (number, outcome) in outcomes)
+            {
+                metrics.RecordLyrics(outcome);
+                if (outcome is TrackLyrics lyrics)
+                    found.Add(number, lyrics);
+            }
+
+            return found.ToImmutable();
         }
 
         private async ValueTask<Outcome> FailAsync(

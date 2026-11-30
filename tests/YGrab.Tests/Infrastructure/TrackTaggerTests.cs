@@ -27,7 +27,7 @@ public sealed class TrackTaggerTests : IDisposable
         var path = Copy("silence.opus");
         var (release, source, details) = Sample();
 
-        TrackTagger.Write(path, release, source, cover: null, details);
+        TrackTagger.Write(path, release, source, cover: null, details, lyrics: null);
         var enriched = new Track(path);
         var raw = Raw(path);
 
@@ -39,14 +39,17 @@ public sealed class TrackTaggerTests : IDisposable
         Day(enriched).Should().Be("2019-03-04");
         enriched.AdditionalFields["LABEL"].Should().Be("Lab");
         enriched.AdditionalFields["BARCODE"].Should().Be(BARCODE_TEXT);
-        enriched.AdditionalFields["RELEASETYPE"].Should().Be("album;compilation");
+        enriched
+            .AdditionalFields["RELEASETYPE"]
+            .Should()
+            .Be($"album{TrackTagger.VALUE_SEPARATOR}compilation");
         enriched.AdditionalFields["ORIGINALYEAR"].Should().Be("2020");
         enriched.AdditionalFields["ITUNESADVISORY"].Should().Be("1");
         enriched.AlbumArtist.Should().Be("Artist, Guest");
         raw.Should().Contain("ORIGINALDATE=2020").And.NotContain("ORIGINALDATE =");
         raw.Should().Contain("ALBUMARTISTS=Artist").And.Contain("ALBUMARTISTS=Guest");
 
-        TrackTagger.Write(path, release, source, cover: null, details: null);
+        TrackTagger.Write(path, release, source, cover: null, details: null, lyrics: null);
         var plain = new Track(path);
         raw = Raw(path);
 
@@ -60,7 +63,7 @@ public sealed class TrackTaggerTests : IDisposable
             .BeEquivalentTo(["VORBIS-VENDOR", "ITUNESADVISORY", "ARTISTS", "ALBUMARTISTS"]);
         raw.Should().NotContain("ORIGINALDATE").And.NotContain("LABEL");
 
-        TrackTagger.Write(path, release, source, cover: null, details);
+        TrackTagger.Write(path, release, source, cover: null, details, lyrics: null);
         raw = Raw(path);
 
         raw.AsSpan().Count("LABEL=").Should().Be(1);
@@ -75,7 +78,7 @@ public sealed class TrackTaggerTests : IDisposable
         var path = Copy("silence.m4a");
         var (release, source, details) = Sample();
 
-        TrackTagger.Write(path, release, source, cover: null, details);
+        TrackTagger.Write(path, release, source, cover: null, details, lyrics: null);
         var enriched = new Track(path);
         var raw = Raw(path);
 
@@ -90,7 +93,7 @@ public sealed class TrackTaggerTests : IDisposable
         raw.Should().NotContain("\u00a9isr");
         RatingOf(path).Should().Be(EXPLICIT_VALUE);
 
-        TrackTagger.Write(path, release, source, cover: null, details: null);
+        TrackTagger.Write(path, release, source, cover: null, details: null, lyrics: null);
         var plain = new Track(path);
         raw = Raw(path);
 
@@ -100,12 +103,30 @@ public sealed class TrackTaggerTests : IDisposable
         raw.Should().NotContain("LABEL").And.NotContain("ISRC").And.NotContain("ORIGINALDATE");
         RatingOf(path).Should().Be(EXPLICIT_VALUE);
 
-        TrackTagger.Write(path, release, source, cover: null, details);
+        TrackTagger.Write(path, release, source, cover: null, details, lyrics: null);
         raw = Raw(path);
 
         raw.AsSpan().Count("LABEL").Should().Be(1);
         raw.AsSpan().Count("ISRC").Should().Be(1);
         RatingOf(path).Should().Be(EXPLICIT_VALUE);
+    }
+
+    [Fact]
+    public void Lyrics_with_a_semicolon_stay_in_one_field_and_a_track_without_lyrics_loses_them()
+    {
+        var path = Copy("silence.opus");
+        var (release, source, _) = Sample();
+        var lyrics = new TrackLyrics("[00:01.00]a;b", Synced: true);
+
+        TrackTagger.Write(path, release, source, cover: null, details: null, lyrics);
+        var raw = Raw(path);
+
+        raw.AsSpan().Count("LYRICS=").Should().Be(1);
+        raw.Should().Contain("LYRICS=[00:01.00]a;b");
+
+        TrackTagger.Write(path, release, source, cover: null, details: null, lyrics: null);
+
+        Raw(path).Should().NotContain("LYRICS=");
     }
 
     private static (Release Release, ReleaseTrack Source, ReleaseDetails Details) Sample()

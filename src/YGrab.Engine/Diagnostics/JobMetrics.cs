@@ -60,6 +60,7 @@ internal sealed class JobMetrics
     private readonly Meter _meter;
     private readonly Histogram<double> _stepDuration;
     private readonly Counter<long> _enrichmentLookups;
+    private readonly Counter<long> _lyricsLookups;
     private readonly TimeProvider _timeProvider;
 
     public JobMetrics(
@@ -82,6 +83,11 @@ internal sealed class JobMetrics
             "ygrab.enrichment.lookups",
             unit: "{lookup}",
             description: "The lookups of a release at the provider of the extra tags."
+        );
+        _lyricsLookups = _meter.CreateCounter<long>(
+            "ygrab.enrichment.lyrics.lookups",
+            unit: "{lookup}",
+            description: "The lookups of the lyrics of a track at the lyrics provider."
         );
         _meter.CreateObservableGauge(
             "ygrab.cooldown.strikes",
@@ -113,6 +119,12 @@ internal sealed class JobMetrics
             new KeyValuePair<string, object?>(ENRICHMENT_OUTCOME_TAG, EnrichmentOutcome(failure))
         );
 
+    public void RecordLyrics(LyricsOutcome outcome) =>
+        _lyricsLookups.Add(
+            1,
+            new KeyValuePair<string, object?>(ENRICHMENT_OUTCOME_TAG, LyricsOutcomeCode(outcome))
+        );
+
     private static string StepKind(JobStep step) =>
         step switch
         {
@@ -129,6 +141,26 @@ internal sealed class JobMetrics
             EnrichmentFailure.NoMatch => "no_match",
             EnrichmentFailure.Unreachable => "unreachable",
             EnrichmentFailure.ProviderError => "provider_error",
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, message: null),
+        };
+
+    private static string LyricsOutcomeCode(LyricsOutcome outcome) =>
+        outcome switch
+        {
+            TrackLyrics { Synced: true } => "synced",
+            TrackLyrics => "plain",
+            NoLyrics miss => LyricsFailureCode(miss.Failure),
+            null => throw Unreachable.NullUnion(),
+        };
+
+    private static string LyricsFailureCode(LyricsFailure failure) =>
+        failure switch
+        {
+            LyricsFailure.Instrumental => "instrumental",
+            LyricsFailure.NotFound => "not_found",
+            LyricsFailure.Skipped => "skipped",
+            LyricsFailure.Unreachable => "unreachable",
+            LyricsFailure.Overloaded => "overloaded",
             _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, message: null),
         };
 

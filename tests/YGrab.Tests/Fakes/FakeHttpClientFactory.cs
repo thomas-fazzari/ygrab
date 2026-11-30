@@ -6,7 +6,7 @@ using System.Net;
 namespace YGrab.Tests.Fakes;
 
 /// <summary>
-/// Answers each request with the body of its path, fails it, or never answers.
+/// Answers each request with the status or the body of its path, fails it, or never answers.
 /// </summary>
 internal sealed class FakeHttpClientFactory : IHttpClientFactory, IDisposable
 {
@@ -20,6 +20,8 @@ internal sealed class FakeHttpClientFactory : IHttpClientFactory, IDisposable
     }
 
     public Dictionary<string, string> Bodies { get; } = [with(StringComparer.Ordinal)];
+
+    public Dictionary<string, HttpStatusCode> Statuses { get; } = [with(StringComparer.Ordinal)];
 
     public List<string> Paths { get; } = [];
 
@@ -51,6 +53,9 @@ internal sealed class FakeHttpClientFactory : IHttpClientFactory, IDisposable
                 owner.Hanging.TrySetResult();
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             }
+
+            if (owner.Statuses.TryGetValue(path, out var status))
+                return new HttpResponseMessage(status);
 
             return owner.Bodies.TryGetValue(path, out var body)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }

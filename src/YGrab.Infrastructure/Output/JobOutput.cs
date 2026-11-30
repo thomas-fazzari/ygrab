@@ -42,6 +42,7 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
         Job job,
         Cover? cover,
         ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics,
         CancellationToken cancellationToken
     )
     {
@@ -49,7 +50,7 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
 
         var name = job.Request is JobRequest.Video video
             ? PackageVideo(job, video)
-            : await PackageAudioAsync(job, cover, details, cancellationToken);
+            : await PackageAudioAsync(job, cover, details, lyrics, cancellationToken);
         return new PackagedFile(name, new FileInfo(PathOf(job.Id, name)).Length);
     }
 
@@ -79,6 +80,7 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
         Job job,
         Cover? cover,
         ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics,
         CancellationToken cancellationToken
     )
     {
@@ -88,8 +90,8 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
         Directory.CreateDirectory(storage.Value.OutputDirectory(job.Id));
 
         var (name, build) = job.Request is JobRequest.Audio { Link: TrackLink }
-            ? PackageSingle(job.Id, release, done[0].Track, cover, details)
-            : PackageAlbum(job.Id, release, done, cover, details);
+            ? PackageSingle(job.Id, release, done[0].Track, cover, details, lyrics)
+            : PackageAlbum(job.Id, release, done, cover, details, lyrics);
         var path = PathOf(job.Id, name);
         var temporary = path + TEMPORARY_EXTENSION;
 
@@ -128,13 +130,21 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
         Release release,
         ReleaseTrack track,
         Cover? cover,
-        ReleaseDetails? details
+        ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics
     )
     {
         var source = TrackFile(jobId, track);
         return (ReleaseNaming.SingleName(track, Path.GetExtension(source)), (temporary, _) =>
         {
-            TrackTagger.Write(source, release, track, cover, details);
+            TrackTagger.Write(
+                source,
+                release,
+                track,
+                cover,
+                details,
+                lyrics.GetValueOrDefault(track.Number)
+            );
             File.Copy(source, temporary, overwrite: true);
             return ValueTask.CompletedTask;
         });
@@ -145,7 +155,8 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
         Release release,
         List<JobTrack> done,
         Cover? cover,
-        ReleaseDetails? details
+        ReleaseDetails? details,
+        IReadOnlyDictionary<int, TrackLyrics> lyrics
     )
     {
         var folder = ReleaseNaming.AlbumName(release);
@@ -159,7 +170,14 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
             foreach (var jobTrack in done)
             {
                 var source = TrackFile(jobId, jobTrack.Track);
-                TrackTagger.Write(source, release, jobTrack.Track, cover, details);
+                TrackTagger.Write(
+                    source,
+                    release,
+                    jobTrack.Track,
+                    cover,
+                    details,
+                    lyrics.GetValueOrDefault(jobTrack.Track.Number)
+                );
                 var entry =
                     $"{folder}/{ReleaseNaming.EntryName(jobTrack.Track, Path.GetExtension(source))}";
                 // Audio streams are already compressed

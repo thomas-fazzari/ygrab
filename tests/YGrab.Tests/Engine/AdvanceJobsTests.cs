@@ -185,6 +185,7 @@ public sealed class AdvanceJobsTests
         rig.Videos.Downloads.Should().Equal((Samples.Video("vid"), VideoQuality.P2160));
         rig.Catalog.Lookups.Should().Be(0);
         rig.Enricher.Lookups.Should().BeEmpty();
+        rig.Lyrics.Lookups.Should().BeEmpty();
         rig.Audio.Downloads.Should().BeEmpty();
     }
 
