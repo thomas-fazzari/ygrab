@@ -25,9 +25,10 @@
 !/global.json
 !/nuget.config
 !/Dockerfile
-!/compose.yaml
 !/install-cli.sh
 
+!/aspire/
+!/aspire/**
 !/.devcontainer/
 !/.devcontainer/**
 !/.github/
@@ -49,8 +50,6 @@
 !/src/**
 !/tests/
 !/tests/**
-!/tools/
-!/tools/**
 !/web/
 !/web/**
 

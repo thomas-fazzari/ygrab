@@ -27,43 +27,21 @@ A self-hosted web app for downloading tagged albums and tracks from YouTube Musi
 
 ## Install
 
-The Docker image runs on `amd64` and `arm64`. Save this as `compose.yaml`:
+The Docker image runs on `amd64` and `arm64`. Each release ships a Compose bundle: a `compose.yaml` and a `.env` that pins the image of the release. Download it and start the server:
 
-```yaml
-services:
-  ygrab:
-    image: ghcr.io/thomas-fazzari/ygrab:latest
-    restart: unless-stopped
-    read_only: true
-    tmpfs:
-      - /tmp
-      - /home/app:uid=1654,gid=1654
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    ports:
-      - "127.0.0.1:8080:8080"
-    volumes:
-      - data:/data
-
-volumes:
-  data:
+```sh
+curl -fsSL https://github.com/thomas-fazzari/ygrab/releases/latest/download/ygrab-compose.tar.gz | tar -xz
+cd ygrab
+docker compose up -d
 ```
 
 The root filesystem is read-only. The container only writes to the data volume and the two `tmpfs` mounts. The port is bound to localhost, so it is not reachable from other machines.
 
-To expose it on your network without a reverse proxy, use `"8080:8080"` instead.
-
-Then start it:
-
-```sh
-docker compose up -d
-```
+To expose it on your network without a reverse proxy, change the port to `"8080:8080"` in `compose.yaml`.
 
 On first start, the server generates an access token and stores it in the data volume. Get it with `docker compose exec ygrab cat /data/auth-token`, open `http://localhost:8080` and sign in. To pick your own token, set `YGRAB_TOKEN` (16 characters minimum) under `environment`.
 
-To update the app and its bundled yt-dlp, run `docker compose pull && docker compose up -d`.
+To update the app and its bundled yt-dlp, set the tag of the new release in `YGRAB_IMAGE` in `.env` (`ghcr.io/thomas-fazzari/ygrab:0.4.0` for example), then run `docker compose pull && docker compose up -d`.
 
 The server only speaks plain HTTP. To expose it to the internet, run a reverse proxy with HTTPS on the same host.
 
@@ -106,7 +84,7 @@ ygrab add --wait 'https://music.youtube.com/playlist?list=...'
 
 ## Development
 
-Start with [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`tools/YGrab.AppHost`](tools/YGrab.AppHost), with the traces, metrics and logs in its dashboard.
+Start with [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`aspire`](aspire), with the traces, metrics and logs in its dashboard. `mise run publish:compose` generates the Compose bundle in `aspire-output`.
 
 ## License
 
