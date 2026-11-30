@@ -12,8 +12,7 @@ builder
 var host = builder
     .AddDotnetProject("ygrab", "../src/YGrab.Host/YGrab.Host.csproj", options =>
         // The dev profile turns the auth off
-        options.ExcludeLaunchProfile = isPublishMode
-    )
+        options.ExcludeLaunchProfile = isPublishMode)
     // The host trusts X-Forwarded-* only from Proxy:TrustedNetworks
     .DisableForwardedHeaders()
     // Only the Dockerfile adds Python, yt-dlp, deno and ffmpeg to the image
