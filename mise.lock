@@ -177,9 +177,9 @@ backend = "core:dotnet"
 specifiers = ["11.0.100"]
 
 [[tools."dotnet:csharpier"]]
-version = "1.4.0"
+version = "1.4.1"
 backend = "dotnet:csharpier"
-specifiers = ["1.4.0"]
+specifiers = ["1.4.1"]
 
 [[tools.git-cliff]]
 version = "2.14.2"
