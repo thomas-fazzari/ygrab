@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createContext, createMemo, createSignal, onSettled, useContext } from "solid-js";
+import { createContext, createMemo, createSignal, omit, onSettled, useContext } from "solid-js";
 import type { Accessor } from "solid-js";
 
 export interface Router {
@@ -74,6 +74,7 @@ const isOfThisSite = (href: string) => new URL(href, location.href).origin === l
 
 type LinkProps = Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick"> & {
   readonly href: string;
+  readonly onFollow?: () => void;
 };
 
 /**
@@ -83,17 +84,21 @@ type LinkProps = Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onC
  */
 export function Link(props: LinkProps) {
   const router = useContext(RouterContext);
+  const opensInApp = (event: MouseEvent) =>
+    !event.defaultPrevented &&
+    isPlainClick(event) &&
+    isOfThisSite(props.href) &&
+    props.download === undefined;
   const follow = (event: MouseEvent) => {
-    if (
-      event.defaultPrevented ||
-      !isPlainClick(event) ||
-      !isOfThisSite(props.href) ||
-      props.download !== undefined
-    ) {
-      return;
+    if (opensInApp(event)) {
+      event.preventDefault();
+      router.navigate(props.href);
     }
-    event.preventDefault();
-    router.navigate(props.href);
+    props.onFollow?.();
   };
-  return <a {...props} onClick={follow} />;
+  return (
+    <a {...omit(props, "onFollow")} href={props.href} onClick={follow}>
+      {props.children}
+    </a>
+  );
 }

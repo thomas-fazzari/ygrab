@@ -155,9 +155,6 @@ interface NotificationListProps {
   readonly onDismiss: (id: string) => void;
 }
 
-const isLinkClick = (event: MouseEvent) =>
-  event.target instanceof Element && event.target.closest("a") !== null;
-
 // Terracotta focuses the first focusable element on open. The list takes it, so a second Enter
 // does not press Clear all
 function NotificationList(props: NotificationListProps) {
@@ -176,11 +173,6 @@ function NotificationList(props: NotificationListProps) {
       class={styles.list}
       tabindex="0"
       aria-label="Notifications"
-      onClick={(event) => {
-        if (isLinkClick(event)) {
-          props.onFollow();
-        }
-      }}
     >
       <For each={props.items} keyed={(item) => item.id}>
         {(item) => (
@@ -188,6 +180,7 @@ function NotificationList(props: NotificationListProps) {
             item={item()}
             unread={props.fresh.has(item().id)}
             now={now()}
+            onFollow={props.onFollow}
             onDismiss={dismiss}
           />
         )}
@@ -231,6 +224,7 @@ interface NotificationRowProps {
   readonly item: NotificationItem;
   readonly unread: boolean;
   readonly now: number;
+  readonly onFollow: () => void;
   readonly onDismiss: (id: string) => void;
 }
 
@@ -244,7 +238,9 @@ function NotificationRow(props: NotificationRowProps) {
         </Show>
         <Show when={props.item.jobId} fallback={props.item.title}>
           {(jobId) => (
-            <Link href={`${JOBS_ROUTE}#${cardIdOf({ id: jobId() })}`}>{props.item.title}</Link>
+            <Link href={`${JOBS_ROUTE}#${cardIdOf({ id: jobId() })}`} onFollow={props.onFollow}>
+              {props.item.title}
+            </Link>
           )}
         </Show>
       </span>

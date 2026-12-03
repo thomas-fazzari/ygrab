@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createSignal, createUniqueId } from "solid-js";
 import { Tooltip, TooltipPanel, TooltipTrigger } from "terracotta/tooltip";
 
-import { Link } from "../router.tsx";
+import { Link } from "@/shared/router.tsx";
 import styles from "./IconControl.module.css";
 
 interface IconControlProps {

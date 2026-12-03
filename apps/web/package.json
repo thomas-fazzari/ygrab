@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "lint:ts": "oxlint --config oxlint.json --deny-warnings --report-unused-disable-directives src vite.config.ts",
+    "lint:ts": "oxlint --config oxlint.json --deny-warnings --report-unused-disable-directives src oxlint vite.config.ts",
     "lint:css": "stylelint \"src/**/*.css\" --allow-empty-input"
   },
   "dependencies": {

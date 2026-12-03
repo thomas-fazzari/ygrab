@@ -28,8 +28,12 @@ export const noRecordGuard = defineRule({
       }
     };
     return {
-      FunctionDeclaration: (node) => checkName(node.id),
-      VariableDeclarator: (node) => checkName(node.id),
+      FunctionDeclaration(node) {
+        checkName(node.id);
+      },
+      VariableDeclarator(node) {
+        checkName(node.id);
+      },
       TSTypePredicate(node) {
         if (isObjectType(node.typeAnnotation?.typeAnnotation)) {
           context.report({ node, messageId: "recordGuard" });

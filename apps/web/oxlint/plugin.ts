@@ -7,6 +7,7 @@ import { noConditionalEmptyObjectSpread } from "./rules/no-conditional-empty-obj
 import { noModuleMocking } from "./rules/no-module-mocking.ts";
 import { noObjectParameters } from "./rules/no-object-parameters.ts";
 import { noRecordGuard } from "./rules/no-record-guard.ts";
+import { noReflectApply, noReflectGet } from "./rules/no-reflect-calls.ts";
 import { noRuntimeTypeof } from "./rules/no-runtime-typeof.ts";
 import { noUnknownParameters } from "./rules/no-unknown-parameters.ts";
 import { noUnknownReturns } from "./rules/no-unknown-returns.ts";
@@ -21,6 +22,8 @@ export default definePlugin({
     "no-module-mocking": noModuleMocking,
     "no-object-parameters": noObjectParameters,
     "no-record-guard": noRecordGuard,
+    "no-reflect-apply": noReflectApply,
+    "no-reflect-get": noReflectGet,
     "no-runtime-typeof": noRuntimeTypeof,
     "no-unknown-parameters": noUnknownParameters,
     "no-unknown-returns": noUnknownReturns,

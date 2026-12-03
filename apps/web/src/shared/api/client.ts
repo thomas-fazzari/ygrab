@@ -13,7 +13,7 @@ import {
   StatusSchema,
 } from "./schemas.ts";
 import type { JobId, LoginRequest, Problem, StartJobRequest } from "./schemas.ts";
-import { redirectToLogin } from "../session.ts";
+import { redirectToLogin } from "@/shared/session.ts";
 
 export const API_PREFIX = "/api";
 export const HTTP_UNAUTHORIZED = 401;
