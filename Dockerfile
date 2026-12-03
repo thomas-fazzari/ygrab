@@ -9,19 +9,19 @@ COPY --from=mise-build /usr/local/bin/mise /usr/local/bin/mise
 WORKDIR /src
 COPY mise.toml mise.lock ./
 RUN mise trust && mise install --locked bun
-COPY web/package.json web/bun.lock web/bunfig.toml web/
-RUN mise exec -- bun install --frozen-lockfile --cwd web
-COPY web/ web/
+COPY apps/web/package.json apps/web/bun.lock apps/web/bunfig.toml apps/web/
+RUN mise exec -- bun install --frozen-lockfile --cwd apps/web
+COPY apps/web/ apps/web/
 # The release notes mark the release of this version as current
 ARG VERSION=unreleased
-RUN VITE_VERSION="$VERSION" mise exec -- bun run --cwd web build
+RUN VITE_VERSION="$VERSION" mise exec -- bun run --cwd apps/web build
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS publish
 WORKDIR /src
 COPY . .
-COPY --from=web /src/src/YGrab.Host/wwwroot src/YGrab.Host/wwwroot
+COPY --from=web /src/apps/server/src/YGrab.Host/wwwroot apps/server/src/YGrab.Host/wwwroot
 RUN --mount=type=cache,target=/root/.nuget/packages \
-  dotnet publish src/YGrab.Host --configuration Release --output /app -p:RestoreLockedMode=true
+  dotnet publish apps/server/src/YGrab.Host --configuration Release --output /app -p:RestoreLockedMode=true
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS tools
 RUN apt-get update \
@@ -34,8 +34,8 @@ RUN mise trust && mise install --locked deno uv yt-dlp \
   && mkdir /opt/tools \
   && cp "$(mise which deno)" /opt/tools/ \
   && cp -r "$(mise where yt-dlp)" /opt/tools/yt-dlp
-COPY Directory.Packages.props src/YGrab.Infrastructure.Python/DependencyInjection.cs ./
-COPY src/YGrab.Infrastructure.Python/Python/requirements.txt ./
+COPY apps/server/Directory.Packages.props apps/server/src/YGrab.Infrastructure.Python/DependencyInjection.cs ./
+COPY apps/server/src/YGrab.Infrastructure.Python/Python/requirements.txt ./
 # Stages the Python that the host expects, so it finds it and downloads nothing
 # CSnakes.Stage targets an older .NET, hence the roll forward
 ENV CSNAKES_REDIST_CACHE=/opt/python

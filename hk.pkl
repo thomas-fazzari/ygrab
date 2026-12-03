@@ -2,8 +2,8 @@ amends "package://github.com/jdx/hk/releases/download/v2.10.0/hk@2.10.0#/Config.
 import "package://github.com/jdx/hk/releases/download/v2.10.0/hk@2.10.0#/Builtins.pkl"
 
 local dotnet = "**/*.{cs,csx,csproj,props,targets,slnx,slnf,xml,config,resx}"
-local python = "src/YGrab.Infrastructure.Python/Python"
-local oxfmt = "web/node_modules/.bin/oxfmt --config web/.oxfmtrc.json"
+local python = "apps/server/src/YGrab.Infrastructure.Python/Python"
+local oxfmt = "apps/web/node_modules/.bin/oxfmt --config apps/web/.oxfmtrc.json"
 local exportRequirements = "uv export --locked --no-dev --no-emit-project --no-header --project \(python)"
 
 // Steps of `hk check` and `hk fix`. `mise run fix` runs them on every file
@@ -29,8 +29,8 @@ local linters = new Mapping<String, Step> {
     fix = "\(exportRequirements) -o \(python)/requirements.txt"
   }
   ["oxfmt"] {
-    glob = "web/**/*.{ts,tsx,json,css}"
-    exclude = List("**/node_modules/**", "web/bun.lock")
+    glob = "apps/web/**/*.{ts,tsx,json,css}"
+    exclude = List("**/node_modules/**", "apps/web/bun.lock")
     check = "\(oxfmt) --check {{files}}"
     fix = "\(oxfmt) --write {{files}}"
   }
@@ -47,14 +47,14 @@ hooks {
   ["commit-msg"] {
     steps {
       ["commit-type"] {
-        check = "eng/tasks/commit-msg.sh {{commit_msg_file}}"
+        check = "scripts/commit-msg.sh {{commit_msg_file}}"
       }
     }
   }
   ["pre-push"] {
     steps = (linters) {
       ["build"] {
-        glob = List(dotnet, "src/**/*.py", "global.json", "**/.editorconfig", "eng/*.globalconfig", "eng/BannedSymbols*.txt", "**/packages.lock.json")
+        glob = List(dotnet, "apps/server/src/**/*.py", "global.json", "**/.editorconfig", "apps/server/eng/*.globalconfig", "apps/server/eng/BannedSymbols*.txt", "**/packages.lock.json")
         check = "mise run build"
       }
     }

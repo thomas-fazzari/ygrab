@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Commits the notes of the next version into web/src/changelog.json, then tags that commit
+# Commits the notes of the next version into apps/web/src/changelog.json, then tags that commit
 set -euo pipefail
 
-changelog=web/src/changelog.json
+changelog=apps/web/src/changelog.json
 
 # Keeps the releases with a change and the fields that the release notes page reads.
 # The author is the GitHub login of a noreply address, or else the git name
@@ -31,6 +31,6 @@ fi
 version="$(git cliff --bumped-version)"
 notes="$(git cliff --tag "$version" --context | jq "$filter")"
 printf '%s\n' "$notes" >"$changelog"
-bun x --cwd web oxfmt --write "${changelog#web/}"
+bun x --cwd apps/web oxfmt --write "${changelog#apps/web/}"
 git commit --message "chore: release $version" -- "$changelog"
 git tag --annotate "$version" --message "$version"

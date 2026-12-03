@@ -27,6 +27,7 @@ yt-dlp = "2026.11.23"
 
 [tasks.install]
 description = "Restores the .NET dependencies and the Python environment of the editor and the type checker"
+dir = "{{config_root}}/apps/server"
 run = [
   "dotnet restore YGrab.slnx",
   "uv sync --locked --project src/YGrab.Infrastructure.Python/Python",
@@ -34,16 +35,18 @@ run = [
 
 [tasks.build]
 description = "Builds the .NET solution with analyzers (CONFIGURATION defaults to Debug)"
+dir = "{{config_root}}/apps/server"
 run = 'dotnet build YGrab.slnx --configuration "${CONFIGURATION:-Debug}"'
 
 [tasks.test]
 description = "Runs the .NET tests, with extra arguments passed to dotnet test"
 depends = ["build"]
+dir = "{{config_root}}/apps/server"
 run = 'dotnet test --solution YGrab.slnx --configuration "${CONFIGURATION:-Debug}" --no-build --no-restore'
 
 [tasks."publish:cli"]
 description = "Publishes the native ygrab CLI for the current platform into artifacts/cli"
-run = 'dotnet publish src/YGrab.Cli --configuration Release --output artifacts/cli'
+run = 'dotnet publish apps/server/src/YGrab.Cli --configuration Release --output artifacts/cli'
 
 [tasks.dev]
 description = "Runs the host and the Vite dev server, with the data in artifacts/dev and the auth off"
@@ -51,6 +54,7 @@ run = [{ tasks = ["dev:host", "dev:web"] }]
 
 [tasks."dev:host"]
 description = "Runs the host on http://127.0.0.1:5000"
+dir = "{{config_root}}/apps/server"
 run = "dotnet run --project src/YGrab.Host"
 
 [tasks."dev:web"]
@@ -63,35 +67,42 @@ run = [
 
 [tasks."dev:aspire"]
 description = "Runs the host and the Vite dev server through the Aspire AppHost, with its dashboard and telemetry"
+dir = "{{config_root}}/apps/server"
 run = "aspire run --apphost aspire/YGrab.AppHost.csproj"
 
 [tasks."publish:compose"]
-description = "Generates the Compose bundle in aspire-output"
+description = "Generates the Compose bundle in apps/server/aspire-output"
+dir = "{{config_root}}/apps/server"
 run = "aspire publish --apphost aspire/YGrab.AppHost.csproj --output-path aspire-output"
 
 [tasks."web:install"]
 description = "Installs the front-end dependencies from the lock file"
-run = "bun install --frozen-lockfile --cwd web"
+dir = "{{config_root}}/apps/web"
+run = "bun install --frozen-lockfile"
 
 [tasks."web:dev"]
 description = "Serves the front end with Vite, which proxies /api to YGRAB_HOST_URL"
 depends = ["web:install"]
-run = "bun run --cwd web dev"
+dir = "{{config_root}}/apps/web"
+run = "bun run dev"
 
 [tasks."web:build"]
-description = "Builds the front end into src/YGrab.Host/wwwroot"
+description = "Builds the front end into apps/server/src/YGrab.Host/wwwroot"
 depends = ["web:install"]
-run = "bun run --cwd web build"
+dir = "{{config_root}}/apps/web"
+run = "bun run build"
 
 [tasks."web:lint"]
 description = "Lints the front end with oxlint and stylelint"
 depends = ["web:install"]
-run = ["bun run --cwd web lint:ts", "bun run --cwd web lint:css"]
+dir = "{{config_root}}/apps/web"
+run = ["bun run lint:ts", "bun run lint:css"]
 
 [tasks."web:typecheck"]
 description = "Type-checks the front end"
 depends = ["web:install"]
-run = "bun run --cwd web typecheck"
+dir = "{{config_root}}/apps/web"
+run = "bun run typecheck"
 
 [tasks."web:check"]
 description = "Lints, type-checks and builds the front end"
@@ -107,9 +118,9 @@ depends = ["web:install"]
 run = "hk fix --all"
 
 [tasks.release]
-description = "Commits the notes of the next version into web/src/changelog.json and tags it"
+description = "Commits the notes of the next version into apps/web/src/changelog.json and tags it"
 depends = ["web:install"]
-run = "eng/tasks/release.sh"
+run = "scripts/release.sh"
 
 [tasks."hooks:install"]
 description = "Installs the Git hooks"

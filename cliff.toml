@@ -1,4 +1,4 @@
-# git-cliff turns the commits into web/src/changelog.json, through `mise run release`,
+# git-cliff turns the commits into apps/web/src/changelog.json, through `mise run release`,
 # and into the notes of the GitHub release, through the release job of the CI
 
 [changelog]
