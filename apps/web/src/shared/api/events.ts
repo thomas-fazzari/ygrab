@@ -10,7 +10,7 @@ import {
   parseJsonWith,
   SnapshotSchema,
 } from "./schemas.ts";
-import { asyncIterator, finished } from "../iterators.ts";
+import { asyncIterator, finished } from "@/shared/iterators.ts";
 
 export const EventNames = {
   snapshot: "snapshot",
