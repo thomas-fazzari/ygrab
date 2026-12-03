@@ -20,7 +20,7 @@ export default defineConfig({
     }),
   ],
   build: {
-    outDir: resolve(import.meta.dirname, "../src/YGrab.Host/wwwroot"),
+    outDir: resolve(import.meta.dirname, "../server/src/YGrab.Host/wwwroot"),
     emptyOutDir: true,
     target: "esnext",
   },

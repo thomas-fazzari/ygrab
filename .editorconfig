@@ -1,5 +1,5 @@
 # Editor settings and per-path analyzer overrides
-# C# analyzer and style rules live in eng/Analyzers.globalconfig
+# C# analyzer and style rules live in apps/server/eng/Analyzers.globalconfig
 root = true
 
 [*]

@@ -6,7 +6,7 @@ set -euo pipefail
 rid="$1"
 tag="${2:-}"
 
-arguments=(src/YGrab.Cli --configuration Release --runtime "$rid" --output artifacts/cli)
+arguments=(apps/server/src/YGrab.Cli --configuration Release --runtime "$rid" --output artifacts/cli)
 if [[ -n "$tag" ]]; then
   arguments+=("-p:Version=${tag#v}" -p:IncludeSourceRevisionInInformationalVersion=false)
 fi

@@ -49,7 +49,7 @@ jobs:
         env:
           RID: ${{ matrix.rid }}
           TAG: ${{ inputs.version }}
-        run: eng/tasks/ci/publish-cli.sh "$RID" "$TAG"
+        run: scripts/ci/publish-cli.sh "$RID" "$TAG"
       - uses: actions/upload-artifact@v7.0.2
         if: inputs.version != ''
         with:

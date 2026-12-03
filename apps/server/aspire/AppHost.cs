@@ -17,7 +17,9 @@ var host = builder
     // The host trusts X-Forwarded-* only from Proxy:TrustedNetworks
     .DisableForwardedHeaders()
     // Only the Dockerfile adds Python, yt-dlp, deno and ffmpeg to the image
-    .PublishAsDockerFile(container => container.WithDockerfile("..").WithVolume("data", "/data"))
+    .PublishAsDockerFile(container =>
+        container.WithDockerfile("../../..").WithVolume("data", "/data")
+    )
     .PublishAsDockerComposeService(
         (_, service) =>
         {
@@ -41,7 +43,7 @@ else
     host.WithHttpHealthCheck("/api/health");
 
     builder
-        .AddViteApp("web", "../web")
+        .AddViteApp("web", "../../web")
         .WithBun(installArgs: ["--frozen-lockfile"])
         .WithEnvironment("YGRAB_HOST_URL", host.GetEndpoint("http"))
         .WaitFor(host);

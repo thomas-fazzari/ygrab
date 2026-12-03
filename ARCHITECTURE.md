@@ -18,7 +18,7 @@ flowchart TB
     engine --> domain["Domain<br/>(Job state machine, value objects, policies)"]
 ```
 
-The edges are enforced by the `eng/BannedSymbols.*.txt` files and architecture tests.
+The edges are enforced by the `apps/server/eng/BannedSymbols.*.txt` files and architecture tests.
 
 Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite: the job runner and the SQLite writer live in the Host.
 

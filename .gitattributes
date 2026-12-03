@@ -1,8 +1,15 @@
 * text=auto eol=lf
 
 *.cs diff=csharp
+*.css diff=css
+*.html diff=html
 *.md diff=markdown
 *.py diff=python
+*.sh diff=bash
+
+**/packages.lock.json linguist-generated
+apps/server/src/YGrab.Infrastructure.Python/Python/requirements.txt linguist-generated
+apps/web/src/changelog.json linguist-generated
 
 *.gif binary
 *.ico binary

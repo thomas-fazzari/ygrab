@@ -9,7 +9,7 @@ version="${tag#v}"
 notes="$(mktemp)"
 compose="$(mktemp -d)/ygrab"
 
-aspire publish --apphost aspire/YGrab.AppHost.csproj --output-path "$compose" --non-interactive --nologo
+aspire publish --apphost apps/server/aspire/YGrab.AppHost.csproj --output-path "$compose" --non-interactive --nologo
 # grep fails the release when aspire no longer writes the key
 sed -i "s|^YGRAB_IMAGE=.*|YGRAB_IMAGE=$image:$version|" "$compose/.env"
 grep -qx "YGRAB_IMAGE=$image:$version" "$compose/.env"

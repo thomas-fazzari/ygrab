@@ -3,15 +3,15 @@
 
 # Except the build inputs
 !/.editorconfig
-!/Directory.Build.props
-!/Directory.Packages.props
 !/global.json
-!/nuget.config
 !/mise.toml
 !/mise.lock
-!/eng/
-!/src/
-!/web/
+!/apps/server/Directory.Build.props
+!/apps/server/Directory.Packages.props
+!/apps/server/nuget.config
+!/apps/server/eng/
+!/apps/server/src/
+!/apps/web/
 
 # Generated files and local settings stay ignored inside allowed dirs
 **/bin/
@@ -21,5 +21,5 @@
 **/.venv/
 **/.env
 **/.env.*
-src/YGrab.Host/wwwroot/
-src/YGrab.Cli/
+apps/server/src/YGrab.Host/wwwroot/
+apps/server/src/YGrab.Cli/

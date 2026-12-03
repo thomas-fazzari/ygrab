@@ -17,7 +17,7 @@
   <ItemGroup>
     <None Include="Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <None
-      Include="../../ygrab.example.yaml"
+      Include="../../../../ygrab.example.yaml"
       Link="ygrab.example.yaml"
       CopyToOutputDirectory="PreserveNewest"
     />

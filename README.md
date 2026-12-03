@@ -71,7 +71,7 @@ Available metrics:
 The `ygrab` CLI talks to the same server from your terminal. On Linux or macOS, this installs it to `~/.local/bin`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/thomas-fazzari/ygrab/master/install-cli.sh | sh
+curl -fsSL https://raw.githubusercontent.com/thomas-fazzari/ygrab/master/scripts/install-cli.sh | sh
 ```
 
 On Windows, grab `ygrab-win-x64.exe` from the [latest release](https://github.com/thomas-fazzari/ygrab/releases/latest), rename it to `ygrab.exe` and put it somewhere on your `PATH`. Then:
@@ -85,7 +85,7 @@ ygrab add --wait 'https://music.youtube.com/playlist?list=...'
 
 ## Development
 
-Start with [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`aspire`](aspire), with the traces, metrics and logs in its dashboard. `mise run publish:compose` generates the Compose bundle in `aspire-output`.
+Start with [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`apps/server/aspire`](apps/server/aspire), with the traces, metrics and logs in its dashboard. `mise run publish:compose` generates the Compose bundle in `apps/server/aspire-output`.
 
 ## License
 
