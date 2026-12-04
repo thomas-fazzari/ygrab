@@ -1,5 +1,5 @@
 import { makePersisted } from "@solid-primitives/storage";
-import { createSignal } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 import { match } from "ts-pattern";
 import * as v from "valibot";
 
@@ -39,12 +39,15 @@ const InboxSchema = v.object({
 });
 type Inbox = v.InferOutput<typeof InboxSchema>;
 
-const [inbox, setInbox] = makePersisted(createSignal<Inbox>({ items: [], finishedUntil: null }), {
-  ...storedAs("notifications", InboxSchema),
-  sync: otherTabs,
-});
+// The inbox and the announcement live as long as the page, shared by every component
+const [inbox, setInbox] = createRoot(() =>
+  makePersisted(createSignal<Inbox>({ items: [], finishedUntil: null }, { ownedWrite: true }), {
+    ...storedAs("notifications", InboxSchema),
+    sync: otherTabs,
+  }),
+);
 
-const [errorAnnouncement, setErrorAnnouncement] = createSignal("");
+const [errorAnnouncement, setErrorAnnouncement] = createRoot(() => createSignal(""));
 
 /** The last error of this tab, for screen readers. */
 export { errorAnnouncement };

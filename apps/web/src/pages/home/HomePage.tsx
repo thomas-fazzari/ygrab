@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading, Show, useContext } from "solid-js";
+import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js";
 import ClockIcon from "~icons/solar/clock-circle-linear";
 
 import { endCooldown, moveJob } from "@/shared/api/client.ts";
@@ -107,7 +107,13 @@ function ExistingSection(props: ExistingSectionProps) {
         card={props.card}
       />
       <p class="visually-hidden" role="status">
-        {props.jobs.map((job) => `${title()}: ${nameOf(job)}`)}
+        <For each={props.jobs}>
+          {(job) => (
+            <>
+              {title()}: {nameOf(job)}
+            </>
+          )}
+        </For>
       </p>
     </>
   );

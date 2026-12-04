@@ -27,25 +27,25 @@ interface MultiSelectProps<TValue extends string> {
 const allOf = (name: string) => `All ${name.toLowerCase()}`;
 const noneOf = (name: string) => `No ${name.toLowerCase()}`;
 
-function summaryOf<TValue extends string>(props: MultiSelectProps<TValue>) {
-  const first = props.choices.find((choice) => props.value.includes(choice));
+function summaryOf<TValue extends string>(select: MultiSelectProps<TValue>) {
+  const first = select.choices.find((choice) => select.value.includes(choice));
   if (first === undefined) {
-    return noneOf(props.name);
+    return noneOf(select.name);
   }
-  if (props.value.length === props.choices.length) {
-    return allOf(props.name);
+  if (select.value.length === select.choices.length) {
+    return allOf(select.name);
   }
-  const others = props.value.length - 1;
-  return others === 0 ? props.labels[first] : `${props.labels[first]} +${others}`;
+  const others = select.value.length - 1;
+  return others === 0 ? select.labels[first] : `${select.labels[first]} +${others}`;
 }
 
 // The summaries at their longest, when every choice but one is checked
-function summariesOf<TValue extends string>(props: MultiSelectProps<TValue>) {
-  const most = props.choices.length - 2;
+function summariesOf<TValue extends string>(select: MultiSelectProps<TValue>) {
+  const most = select.choices.length - 2;
   return [
-    allOf(props.name),
-    noneOf(props.name),
-    ...props.choices.map((choice) => `${props.labels[choice]} +${most}`),
+    allOf(select.name),
+    noneOf(select.name),
+    ...select.choices.map((choice) => `${select.labels[choice]} +${most}`),
   ];
 }
 

@@ -26,6 +26,7 @@
     "@oxlint/plugins": "1.96.0",
     "@solidjs/vite-plugin": "3.0.1",
     "@types/node": "26.6.11",
+    "eslint-plugin-solid": "0.20.1",
     "knip": "6.49.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",

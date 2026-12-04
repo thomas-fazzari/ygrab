@@ -30,15 +30,6 @@ import styles from "./GrabForm.module.css";
 const PASTE_TARGETS =
   "input:not([type=radio], [type=checkbox], [type=button], [type=submit]), textarea, [contenteditable]:not([contenteditable=false]), dialog";
 
-const [chosenMode, setChosenMode] = makePersisted(
-  createSignal<JobMode>("audio"),
-  storedAs("home.mode", JobModeSchema),
-);
-const [chosenQuality, setChosenQuality] = makePersisted(
-  createSignal<VideoQuality>(DEFAULT_QUALITY),
-  storedAs("home.quality", VideoQualitySchema),
-);
-
 const PLACEHOLDERS: Readonly<Record<JobMode, string>> = {
   audio: "paste a YouTube Music link",
   video: "paste a YouTube link",
@@ -84,29 +75,46 @@ function createGrab(props: GrabFormProps, clear: () => void) {
   return { failure, sending, grab };
 }
 
-function createLink() {
+// Only a link that becomes a music link calls `onMusicLink`, so a later choice of Video holds
+function createLink(onMusicLink: () => void) {
   const [link, setLink] = createSignal("");
-  // Only a link that becomes a music link switches the mode, so a later choice of Video holds
   const changeLink = (text: string) => {
     const becomesMusic = !isYouTubeMusicLink(link().trim()) && isYouTubeMusicLink(text.trim());
     setLink(text);
     if (becomesMusic) {
-      setChosenMode("audio");
+      onMusicLink();
     }
   };
   let input: HTMLInputElement | undefined;
-  onPasteOutsideFields((text) => {
-    changeLink(text);
-    input?.focus();
-  });
+  onSettled(() =>
+    listenToPastesOutsideFields((text) => {
+      changeLink(text);
+      input?.focus();
+    }),
+  );
   const bind = (element: HTMLInputElement) => {
     input = element;
   };
   return { link, changeLink, bind };
 }
 
+function createChoices() {
+  const [chosenMode, setChosenMode] = makePersisted(
+    createSignal<JobMode>("audio", { ownedWrite: true }),
+    storedAs("home.mode", JobModeSchema),
+  );
+  const [chosenQuality, setChosenQuality] = makePersisted(
+    createSignal<VideoQuality>(DEFAULT_QUALITY, { ownedWrite: true }),
+    storedAs("home.quality", VideoQualitySchema),
+  );
+  return { chosenMode, setChosenMode, chosenQuality, setChosenQuality };
+}
+
 export function GrabForm(props: GrabFormProps) {
-  const { link, changeLink, bind } = createLink();
+  const { chosenMode, setChosenMode, chosenQuality, setChosenQuality } = createChoices();
+  const { link, changeLink, bind } = createLink(() => {
+    setChosenMode("audio");
+  });
   const { failure, sending, grab } = createGrab(props, () => {
     changeLink("");
   });
@@ -153,7 +161,7 @@ export function GrabForm(props: GrabFormProps) {
   );
 }
 
-function onPasteOutsideFields(onPaste: (text: string) => void) {
+function listenToPastesOutsideFields(onPaste: (text: string) => void) {
   const paste = (event: ClipboardEvent) => {
     const text = event.clipboardData?.getData("text").trim() ?? "";
     const inField = event.target instanceof Element && event.target.closest(PASTE_TARGETS) !== null;
@@ -163,12 +171,10 @@ function onPasteOutsideFields(onPaste: (text: string) => void) {
     event.preventDefault();
     onPaste(text);
   };
-  onSettled(() => {
-    document.addEventListener("paste", paste);
-    return () => {
-      document.removeEventListener("paste", paste);
-    };
-  });
+  document.addEventListener("paste", paste);
+  return () => {
+    document.removeEventListener("paste", paste);
+  };
 }
 
 interface LinkFieldProps {
