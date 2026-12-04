@@ -22,6 +22,7 @@
     }
   },
   "rules": {
+    "ygrab/feature-boundaries": "error",
     "ygrab/no-array-filter-map": "error",
     "ygrab/no-conditional-empty-object-spread": "error",
     "ygrab/no-module-mocking": "error",
@@ -227,6 +228,22 @@
       "files": ["src/**"],
       "rules": {
         "import/no-relative-parent-imports": "error"
+      }
+    },
+    {
+      "files": ["src/features/*/model/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["solid-js", "solid-js/**", "@solidjs/**", "@solid-primitives/**"],
+                "message": "A model is plain TypeScript. Put reactive code in the `state` layer."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

@@ -5,8 +5,8 @@ import { Badge } from "@/shared/ui/Badge.tsx";
 import { CURRENT_VERSION } from "@/shared/version.ts";
 import { PageTitle } from "@/shared/ui/PageTitle.tsx";
 import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { readReleases } from "./changelog.ts";
-import type { Change, Release } from "./changelog.ts";
+import { readReleases } from "@/features/release-notes/model/changelog.ts";
+import type { Change, Release } from "@/features/release-notes/model/changelog.ts";
 import styles from "./ReleaseNotesPage.module.css";
 
 export const RELEASE_NOTES_ROUTE = "/release-notes";

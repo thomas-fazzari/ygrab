@@ -10,8 +10,12 @@ import { MultiSelect } from "@/shared/ui/MultiSelect.tsx";
 import { PageTitle } from "@/shared/ui/PageTitle.tsx";
 import { SearchField } from "@/shared/ui/SearchField.tsx";
 import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { filterJobs, STATE_FILTER_LABELS, STATE_FILTERS } from "./jobFilters.ts";
-import type { JobFilters } from "./jobFilters.ts";
+import {
+  filterJobs,
+  STATE_FILTER_LABELS,
+  STATE_FILTERS,
+} from "@/features/jobs/model/jobFilters.ts";
+import type { JobFilters } from "@/features/jobs/model/jobFilters.ts";
 import styles from "./JobsPage.module.css";
 
 const SHOWN_LIMIT = 100;

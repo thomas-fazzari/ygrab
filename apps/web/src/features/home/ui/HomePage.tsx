@@ -2,9 +2,10 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js";
 import ClockIcon from "~icons/solar/clock-circle-linear";
 
-import { endCooldown, moveJob } from "@/shared/api/client.ts";
-import { failureOf } from "@/shared/api/failures.ts";
-import type { Job, JobId } from "@/shared/api/schemas.ts";
+import type { Existing } from "@/features/home/state/grab.ts";
+import { createResume, move } from "@/features/home/state/queue.ts";
+import { GrabForm } from "@/features/home/ui/GrabForm.tsx";
+import type { Job } from "@/shared/api/schemas.ts";
 import { createMinuteClock, formatClock } from "@/shared/clock.ts";
 import { JobFeedContext } from "@/shared/jobs/jobFeed.ts";
 import { createJobCards } from "@/shared/jobs/jobCards.tsx";
@@ -13,15 +14,12 @@ import type { OnMove } from "@/shared/jobs/queueDrag.tsx";
 import { activeJobs, recentJobs } from "@/shared/jobs/jobView.ts";
 import { nameOf } from "@/shared/jobs/jobNames.ts";
 import { isFinished } from "@/shared/jobs/jobStates.ts";
-import { notifyError } from "@/shared/notifications.ts";
 import { Link } from "@/shared/router.tsx";
 import { JOBS_ROUTE } from "@/shared/session.ts";
 import { Button } from "@/shared/ui/Button.tsx";
 import { Logo } from "@/shared/ui/Logo.tsx";
 import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
 import { SkeletonText } from "@/shared/ui/Skeleton.tsx";
-import { GrabForm } from "./GrabForm.tsx";
-import type { Existing } from "./GrabForm.tsx";
 
 export function HomePage() {
   const feed = useContext(JobFeedContext);
@@ -69,13 +67,6 @@ export function HomePage() {
       </Loading>
     </>
   );
-}
-
-async function move(id: JobId, before: JobId | null) {
-  const failure = failureOf(await moveJob(id, before));
-  if (failure !== null) {
-    notifyError("Cannot move the job", failure);
-  }
 }
 
 interface ExistingSectionProps {
@@ -171,15 +162,7 @@ function ActiveStatus(props: ActiveStatusProps) {
 }
 
 function ResumeButton() {
-  const [sending, setSending] = createSignal(false);
-  const resume = async () => {
-    setSending(true);
-    const failure = failureOf(await endCooldown());
-    setSending(false);
-    if (failure !== null) {
-      notifyError("Cannot resume the jobs", failure);
-    }
-  };
+  const { sending, resume } = createResume();
   return (
     <Button
       quiet

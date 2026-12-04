@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsrs -p tsconfig.json && tsrs -p tsconfig.node.json",
+    "typecheck": "tsrs -p tsconfig.app.json && tsrs -p tsconfig.test.json && tsrs -p tsconfig.node.json",
+    "test": "bun test",
     "knip": "knip --no-gitignore",
     "lint:ts": "oxlint --config oxlint.json --deny-warnings --report-unused-disable-directives src oxlint vite.config.ts",
     "lint:css": "stylelint \"src/**/*.css\" --allow-empty-input"
@@ -25,6 +26,7 @@
     "@iconify-json/solar": "1.2.16",
     "@oxlint/plugins": "1.96.0",
     "@solidjs/vite-plugin": "3.0.1",
+    "@types/bun": "1.4.5",
     "@types/node": "26.6.11",
     "eslint-plugin-solid": "0.20.1",
     "knip": "6.49.0",

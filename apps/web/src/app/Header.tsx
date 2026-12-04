@@ -6,8 +6,8 @@ import LogoutIcon from "~icons/solar/logout-2-linear";
 import NotesIcon from "~icons/solar/megaphone-linear";
 import PulseIcon from "~icons/solar/pulse-linear";
 
-import { DIAGNOSTICS_ROUTE } from "@/pages/diagnostics/DiagnosticsPage.tsx";
-import { RELEASE_NOTES_ROUTE } from "@/pages/release-notes/ReleaseNotesPage.tsx";
+import { DIAGNOSTICS_ROUTE } from "@/features/diagnostics/ui/DiagnosticsPage.tsx";
+import { RELEASE_NOTES_ROUTE } from "@/features/release-notes/ui/ReleaseNotesPage.tsx";
 import { getSession, logout } from "@/shared/api/client.ts";
 import { REPOSITORY_URL } from "@/shared/repository.ts";
 import { RouterContext } from "@/shared/router.tsx";

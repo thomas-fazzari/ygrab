@@ -1,24 +1,16 @@
-import { makePersisted } from "@solid-primitives/storage";
-import { action, createOptimistic, createSignal, onSettled, Show } from "solid-js";
+import { createSignal, onSettled, Show } from "solid-js";
 import ArrowIcon from "~icons/solar/arrow-right-linear";
 import ClipboardIcon from "~icons/solar/clipboard-linear";
 import LinkIcon from "~icons/solar/link-minimalistic-2-linear";
 import LoaderIcon from "~icons/solar/loader-linear";
 
-import { startJob } from "@/shared/api/client.ts";
-import { failureOf, isRefusedInput, previousIdOf } from "@/shared/api/failures.ts";
-import {
-  DEFAULT_QUALITY,
-  JOB_MODES,
-  JobModeSchema,
-  VIDEO_QUALITIES,
-  VideoQualitySchema,
-} from "@/shared/api/schemas.ts";
-import type { JobId, JobMode, StartJobRequest, VideoQuality } from "@/shared/api/schemas.ts";
+import { createChoices, createGrab } from "@/features/home/state/grab.ts";
+import type { ExistingListener } from "@/features/home/state/grab.ts";
+import { JOB_MODES, VIDEO_QUALITIES } from "@/shared/api/schemas.ts";
+import type { JobMode, VideoQuality } from "@/shared/api/schemas.ts";
 import { isYouTubeMusicLink } from "@/shared/jobs/jobNames.ts";
 import { MODE_LABELS, QUALITY_LABELS } from "@/shared/jobs/jobView.ts";
 import { notifyError } from "@/shared/notifications.ts";
-import { storedAs } from "@/shared/storage.ts";
 import { Button } from "@/shared/ui/Button.tsx";
 import { ChoiceChips, ChoiceSelect } from "@/shared/ui/Choices.tsx";
 import { Field } from "@/shared/ui/Field.tsx";
@@ -34,46 +26,6 @@ const PLACEHOLDERS: Readonly<Record<JobMode, string>> = {
   audio: "paste a YouTube Music link",
   video: "paste a YouTube link",
 };
-
-export interface Existing {
-  readonly id: JobId;
-  readonly downloadAnyway: () => void;
-}
-
-interface GrabFormProps {
-  // Null clears the job that is shown
-  readonly onExisting: (existing: Existing | null) => void;
-}
-
-type GrabRequest = Omit<StartJobRequest, "force">;
-
-function createGrab(props: GrabFormProps, clear: () => void) {
-  const [failure, setFailure] = createSignal<string | null>(null);
-  const [sending, setSending] = createOptimistic(false);
-
-  const grab = action(async function* (request: GrabRequest, force: boolean) {
-    setSending(true);
-    const result = await startJob({ ...request, force });
-    yield;
-    const previousId = previousIdOf(result);
-    const downloadAnyway = () => {
-      if (!sending()) {
-        void grab(request, true);
-      }
-    };
-    props.onExisting(previousId === null ? null : { id: previousId, downloadAnyway });
-    const text = previousId === null ? failureOf(result) : null;
-    setFailure(text);
-    if (text !== null && !isRefusedInput(result)) {
-      notifyError(`Cannot download ${request.link}`, text);
-    }
-    if (result.kind === "ok") {
-      clear();
-    }
-  });
-
-  return { failure, sending, grab };
-}
 
 // Only a link that becomes a music link calls `onMusicLink`, so a later choice of Video holds
 function createLink(onMusicLink: () => void) {
@@ -98,19 +50,7 @@ function createLink(onMusicLink: () => void) {
   return { link, changeLink, bind };
 }
 
-function createChoices() {
-  const [chosenMode, setChosenMode] = makePersisted(
-    createSignal<JobMode>("audio", { ownedWrite: true }),
-    storedAs("home.mode", JobModeSchema),
-  );
-  const [chosenQuality, setChosenQuality] = makePersisted(
-    createSignal<VideoQuality>(DEFAULT_QUALITY, { ownedWrite: true }),
-    storedAs("home.quality", VideoQualitySchema),
-  );
-  return { chosenMode, setChosenMode, chosenQuality, setChosenQuality };
-}
-
-export function GrabForm(props: GrabFormProps) {
+export function GrabForm(props: ExistingListener) {
   const { chosenMode, setChosenMode, chosenQuality, setChosenQuality } = createChoices();
   const { link, changeLink, bind } = createLink(() => {
     setChosenMode("audio");
