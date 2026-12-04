@@ -5,7 +5,7 @@ import type { JobFeed } from "@/shared/jobs/jobFeed.ts";
 import { isQueued, isRunning } from "@/shared/jobs/jobStates.ts";
 import { CURRENT_VERSION } from "@/shared/version.ts";
 
-export interface Fact {
+interface Fact {
   readonly key: string;
   readonly value: string;
 }

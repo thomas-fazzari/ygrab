@@ -8,7 +8,7 @@ export interface Router {
   readonly navigate: (to: string, options?: NavigateOptions) => void;
 }
 
-export interface NavigateOptions {
+interface NavigateOptions {
   readonly replace?: boolean;
 }
 

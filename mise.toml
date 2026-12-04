@@ -93,10 +93,10 @@ dir = "{{config_root}}/apps/web"
 run = "bun run build"
 
 [tasks."web:lint"]
-description = "Lints the front end with oxlint and stylelint"
+description = "Lints the front end with oxlint and stylelint, and finds unused code with knip"
 depends = ["web:install"]
 dir = "{{config_root}}/apps/web"
-run = ["bun run lint:ts", "bun run lint:css"]
+run = ["bun run lint:ts", "bun run lint:css", "bun run knip"]
 
 [tasks."web:typecheck"]
 description = "Type-checks the front end"
