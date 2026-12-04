@@ -1,6 +1,7 @@
 /** @type {import("stylelint").Config} */
 export default {
   extends: ["stylelint-config-standard"],
+  plugins: ["stylelint-declaration-strict-value"],
   defaultSeverity: "error",
   ignoreFiles: ["**/bun.lock", "**/node_modules/**"],
   reportDescriptionlessDisables: true,
@@ -30,5 +31,41 @@ export default {
     "value-keyword-case": ["lower", { ignoreKeywords: ["currentColor"] }],
     "value-keyword-layout-mappings": "flow-relative",
     "value-no-vendor-prefix": true,
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/^([a-z][a-z-]*-)?color$/",
+        "fill",
+        "stroke",
+        "font-family",
+        "font-size",
+        "/^(margin|padding)(-[a-z-]+)?$/",
+        "/^(row-|column-)?gap$/",
+        "/^border(-[a-z-]+)?-radius$/",
+        "box-shadow",
+        "z-index",
+      ],
+      {
+        expandShorthand: true,
+        ignoreFunctions: false,
+        ignoreValues: [
+          "0",
+          "auto",
+          "none",
+          "inherit",
+          "currentColor",
+          "transparent",
+          "/^calc\\(/",
+          "/^env\\(/",
+          "/^color-mix\\(in srgb, var\\(--[a-z-]+\\) \\d+%, transparent\\)$/",
+        ],
+        message: "Use a token from `src/app/styles/tokens.css` for ${property}, not ${value}.",
+      },
+    ],
   },
+  overrides: [
+    {
+      files: ["src/app/styles/tokens.css"],
+      rules: { "scale-unlimited/declaration-strict-value": null },
+    },
+  ],
 };

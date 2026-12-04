@@ -14,6 +14,8 @@
     --color-warning: #f1c21b;
     --color-success: #42be65;
     --color-info: #78a9ff;
+    --color-scrim: rgb(0 0 0 / 60%);
+    --color-shadow: rgb(0 0 0 / 60%);
 
     --space-1: 2px;
     --space-2: 4px;
@@ -37,9 +39,14 @@
     --text-body: 14px/var(--line-body) var(--font-text);
     --text-heading: 16px/22px var(--font-text);
     --text-title: 24px/32px var(--font-text);
+    --text-logo: 20px/22px var(--font-logo);
+    --text-logo-small: 12px/14px var(--font-logo);
 
     --radius: 6px;
     --radius-small: 4px;
+    --ring: inset 0 0 0 1px;
+    --shadow-popover: 0 var(--space-3) var(--space-7) var(--color-shadow);
+    --z-overlay: 1;
     --icon-size: 16px;
     --icon-size-large: 18px;
     --control-height: 32px;
