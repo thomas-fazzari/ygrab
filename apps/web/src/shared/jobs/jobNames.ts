@@ -5,7 +5,7 @@ const YOUTUBE_MUSIC = "music.youtube.com";
 const WWW = "www.";
 const TITLE_SUFFIX = /\s[([]/u;
 
-/** Returns the link without its scheme and `www.`, as a user would type it. */
+/** Returns the link without its scheme and `www.`. */
 export function displayLink(url: string) {
   const link = new URL(url);
   const host = link.hostname.startsWith(WWW) ? link.hostname.slice(WWW.length) : link.hostname;

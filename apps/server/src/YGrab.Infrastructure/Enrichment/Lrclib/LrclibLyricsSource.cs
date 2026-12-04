@@ -20,7 +20,7 @@ namespace YGrab.Infrastructure.Lrclib;
 /// album and duration.
 /// </para>
 /// <para>
-/// An unreachable or overloaded LRCLIB stops the run: the remaining tracks get the same failure
+/// An unreachable or overloaded LRCLIB stops the run. The remaining tracks get the same failure
 /// without a request, and the lyrics found before are kept.
 /// </para>
 /// </remarks>

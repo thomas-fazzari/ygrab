@@ -7,7 +7,7 @@ using YGrab.Engine.Jobs;
 namespace YGrab.Infrastructure.Jobs;
 
 /// <summary>
-/// Runs <see cref="ExpireJobs"/> at start and then at intervals.
+/// Runs <see cref="ExpireJobs"/> at start and then every <see cref="SweepInterval"/>.
 /// </summary>
 internal sealed partial class JobSweeper(
     IRequestHandler<ExpireJobs.ExpireJobsRequest, Done> expireJobs,

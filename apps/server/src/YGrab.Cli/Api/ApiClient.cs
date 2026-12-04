@@ -62,7 +62,7 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
     public Task<ApiResult<None>> EndCooldownAsync(CancellationToken cancellationToken) =>
         SendEmptyAsync(HttpMethod.Delete, "api/cooldown", cancellationToken);
 
-    /// <returns>The answer, whose body the caller reads and then disposes with it.</returns>
+    /// <returns>The caller disposes the response.</returns>
     public Task<ApiResult<HttpResponseMessage>> OpenFileAsync(
         Guid id,
         CancellationToken cancellationToken
@@ -75,7 +75,7 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
             cancellationToken
         );
 
-    /// <returns>The answer, whose body the caller reads and then disposes with it.</returns>
+    /// <returns>The caller disposes the response.</returns>
     public Task<ApiResult<HttpResponseMessage>> OpenEventsAsync(
         CancellationToken cancellationToken
     ) =>
@@ -136,7 +136,7 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
             Content = content,
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        // JSON stays acceptable, so that an error of a file or stream request has its body
+        // Accept JSON too, so an error of a file or stream request has a JSON body
         if (accept is not null)
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
 

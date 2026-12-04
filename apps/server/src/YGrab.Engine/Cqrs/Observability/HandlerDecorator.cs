@@ -7,8 +7,8 @@ using YGrab.Engine.Diagnostics;
 namespace YGrab.Engine;
 
 /// <summary>
-/// Wraps every handler: traces it when a listener is attached, and always logs each failure
-/// outcome at the debug level.
+/// Wraps every handler. It traces the handler when a listener is attached, and it logs each
+/// failure outcome at the debug level.
 /// </summary>
 internal sealed class HandlerDecorator<TRequest, TResponse>(
     IRequestHandler<TRequest, TResponse> inner,

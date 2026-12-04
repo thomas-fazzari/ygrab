@@ -6,12 +6,9 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Queues a failed or incomplete job again.
+/// The job keeps the files that it still holds, and a track whose file is gone downloads again.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The job keeps the files that it still holds. A track whose file is gone downloads again.
-/// </para>
 /// <para>
 /// The registry applies the change under its lock, so a second call or a sweep between the check
 /// and the change gives <see cref="NotRetryable"/>.

@@ -6,21 +6,16 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Looks up a release at a provider of extra tags: the label, the barcode, the ISRC of each track and more.
+/// Reads the extra tags of a release (label, barcode and ISRC for example) from a provider.
 /// </summary>
 public interface IReleaseEnricher
 {
     /// <summary>
-    /// Reads the details of a release from the provider.
-    /// </summary>
-    /// <remarks>
-    /// <para>
     /// A provider that is down, slow or without the release gives <see cref="NotEnriched"/>, so a
     /// lookup never fails the job.
-    /// </para>
-    /// <para>
+    /// </summary>
+    /// <remarks>
     /// Only a cancellation of <paramref name="cancellationToken"/> throws.
-    /// </para>
     /// </remarks>
     ValueTask<Enrichment> EnrichAsync(Release release, CancellationToken cancellationToken);
 }

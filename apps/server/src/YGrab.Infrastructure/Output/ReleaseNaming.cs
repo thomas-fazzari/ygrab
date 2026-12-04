@@ -82,8 +82,8 @@ internal static class ReleaseNaming
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Each invalid character becomes <see cref="INVALID_REPLACEMENT"/>, and the name is cut to <see cref="MAX_BYTES"/> in
-    /// UTF-8, on a character boundary.
+    /// Each invalid character becomes <see cref="INVALID_REPLACEMENT"/>, and the name is cut to
+    /// <see cref="MAX_BYTES"/> in UTF-8, on a character boundary.
     /// </para>
     /// <para>
     /// The dots and spaces at the end are trimmed, since Windows drops them.

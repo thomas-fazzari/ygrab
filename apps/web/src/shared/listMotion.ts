@@ -41,7 +41,7 @@ export function createListMotion<T extends object>(
   source: Accessor<readonly T[]>,
   motion: ListMotion<T>,
 ): Accessor<readonly T[]> {
-  // A weak set forgets the items once the list drops them
+  // A weak set does not keep the dropped items alive
   const [exited, setExited] = createSignal(new WeakSet<T>(), { equals: false });
   const items = createMemo((previous: readonly T[] | undefined) =>
     withLeaving(previous ?? [], source(), exited()),

@@ -8,28 +8,26 @@ using YGrab.Engine.Diagnostics;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Moves the current job one step ahead: resolve it, download one track or one video, or package it.
+/// Runs one step of the current job: resolve, download a track or a video, or package.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A video job never resolves: one download gives the video file and its title.
+/// A video job never resolves, since one download gives the video file and its title.
 /// </para>
 /// <para>
 /// A call runs at most one network step and never waits, except for the pauses of the lyrics
-/// source between its own requests. It tells the caller how long to wait before the next call, so
-/// that the caller owns every other wait.
+/// source. The outcome tells the caller how long to wait.
 /// </para>
 /// <para>
 /// A rate limit starts the <see cref="Cooldown"/>, and only a packaged job clears it. A ring ends
-/// the wait of the cooldown, so a client that ends the cooldown resumes the jobs.
+/// the cooldown wait, so ending the cooldown resumes the jobs.
 /// </para>
 /// <para>
 /// The providers of the extra tags and of the lyrics are not YouTube, so their failures change
 /// neither the cooldown nor the retries of the job.
 /// </para>
 /// <para>
-/// A job that a client removes during its step stops the step, which then ends with the same pause
-/// as any step, and the files that the step left are deleted.
+/// Removing a job during its step stops the step and deletes the files that it left.
 /// </para>
 /// </remarks>
 public static partial class AdvanceJobs

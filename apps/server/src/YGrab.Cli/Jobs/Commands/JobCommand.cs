@@ -7,9 +7,6 @@ using YGrab.Contracts.Jobs;
 
 namespace YGrab.Cli.Jobs;
 
-/// <summary>
-/// A command on one job, which it finds from the id argument.
-/// </summary>
 internal abstract class JobCommand : ApiCommand
 {
     private readonly Argument<string> _id = new("id")

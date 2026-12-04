@@ -5,9 +5,6 @@ using YGrab.Domain;
 
 namespace YGrab.Engine.Jobs;
 
-/// <summary>
-/// Keeps the jobs and the cooldown across restarts.
-/// </summary>
 public interface IJobStore
 {
     ValueTask<JobSnapshot> LoadAsync(CancellationToken cancellationToken);
@@ -19,12 +16,10 @@ public interface IJobStore
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The job is read at write time, so two saves that race leave the newest job and a repeated
-    /// save is safe.
+    /// The job is read at write time, so two saves that race leave the newest job.
     /// </para>
     /// <para>
-    /// A null job writes nothing. A job that <see cref="DeleteAsync"/> removed stays removed,
-    /// since a save writes no row for it.
+    /// A null job writes nothing, so a job that <see cref="DeleteAsync"/> removed stays removed.
     /// </para>
     /// </remarks>
     ValueTask SaveAsync(Func<Job?> current, CancellationToken cancellationToken);

@@ -13,7 +13,7 @@ export interface LogLine extends LogEntry {
 }
 
 export interface LogFeed {
-  /** Oldest first. */
+  // Oldest first
   readonly lines: LogLine[];
   readonly nextId: number;
   readonly offline: boolean;

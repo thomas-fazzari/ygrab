@@ -165,9 +165,8 @@ function watchConnection(source: EventSource, onClosed: () => void, onLost: () =
  *
  * The browser reconnects a dropped stream by itself and the stream yields `Disconnected` once per
  * lost connection. The server's first event may then repeat. The iteration ends when the stream
- * closes for good, such as after a refused request. An event that does not match its schema is a
- * contract bug: it closes the stream and throws a `ValiError`. Stopping the iteration closes the
- * stream.
+ * closes for good (a refused request for example). An event that does not match its schema is a
+ * contract bug. It closes the stream and throws a `ValiError`.
  */
 export function streamEvents<TSchemas extends EventSchemas<TSchemas>>(
   url: string,
@@ -209,10 +208,9 @@ export function streamEvents<TSchemas extends EventSchemas<TSchemas>>(
 /**
  * Yields the items of `connect`, and opens a new stream when one ends for good.
  *
- * A closed stream yields `Disconnected`. Before each new stream, `canReconnect` decides whether to
- * go on. The wait before it follows `RECONNECT_DELAYS_MS`, then `MAX_RECONNECT_DELAY_MS`, and ends
- * early when the page becomes visible. An item from the server resets the wait. Stopping the
- * iteration closes the open stream.
+ * A closed stream yields `Disconnected`. `canReconnect` decides before each new stream whether to
+ * go on. The wait grows with each failure, ends early when the page becomes visible, and resets on
+ * an item from the server.
  */
 export function reconnecting<TSchemas extends EventSchemas<TSchemas>>(
   connect: () => AsyncIterator<StreamItem<TSchemas>, void>,

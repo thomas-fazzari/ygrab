@@ -30,8 +30,13 @@ internal closed record JobUpdate
 /// Follows the event stream of the host, and connects again when the stream ends.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The host ends the stream of a client that falls behind, and the next snapshot brings it up to
-/// date. Only a server that stays unreachable ends the sequence.
+/// date.
+/// </para>
+/// <para>
+/// Only a server that stays unreachable ends the sequence.
+/// </para>
 /// </remarks>
 internal static class JobEvents
 {

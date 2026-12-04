@@ -32,7 +32,6 @@ function enter(card: HTMLElement) {
   });
 }
 
-// Exit animation collapses the card from its measured height
 async function exit(card: HTMLElement) {
   card.style.setProperty(EXIT_SIZE, `${card.offsetHeight}px`);
   card.inert = true;

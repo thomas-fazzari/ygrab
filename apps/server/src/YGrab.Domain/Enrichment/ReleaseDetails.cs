@@ -4,11 +4,11 @@
 namespace YGrab.Domain;
 
 /// <summary>
-/// What a provider knows about a release, on top of the YouTube Music tags.
+/// What a provider adds to the YouTube Music tags of a release.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A missing value is null: the provider does not have it, or its value is empty.
+/// A missing value is null. The provider does not have it, or its value is empty.
 /// </para>
 /// <para>
 /// <see cref="Tracks"/> holds one entry per available track of the release, keyed by
@@ -25,8 +25,6 @@ public sealed record ReleaseDetails(
     ImmutableDictionary<int, TrackDetails> Tracks
 );
 
-/// <param name="NumberInDisc">The position of the track on its disc.</param>
-/// <param name="DiscTrackCount">The number of tracks on its disc.</param>
 public sealed record TrackDetails(Isrc? Isrc, int Disc, int NumberInDisc, int DiscTrackCount);
 
 public enum ReleaseType

@@ -10,9 +10,8 @@ namespace YGrab.Host.Proxy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The host takes the client address, the scheme and the host of a request from its
-/// <c>X-Forwarded-*</c> headers only when the request comes from one of these networks. A client
-/// from any other network cannot fake them.
+/// The host takes the client address, the scheme and the host from the <c>X-Forwarded-*</c>
+/// headers only for a request from one of these networks.
 /// </para>
 /// <para>
 /// The default holds the loopback and the private networks, which a proxy on the same machine or

@@ -6,7 +6,7 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Downloads one video into the files of a job, without transcoding it.
+/// Downloads one video into the job files, without transcoding it.
 /// </summary>
 /// <remarks>
 /// The download keeps the video file and its <see cref="VideoInfo"/> together, so a kept video is

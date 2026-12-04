@@ -8,7 +8,7 @@ using YGrab.Contracts;
 namespace YGrab.Cli.Api;
 
 /// <summary>
-/// The JSON name of an enum value of the contracts, so the CLI shows the names the API uses.
+/// The JSON name of a contract enum value, so the CLI shows the API names.
 /// </summary>
 internal static class WireNames
 {

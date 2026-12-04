@@ -12,9 +12,9 @@ namespace YGrab.Host.Auth;
 /// <c>Sec-Fetch-Site: same-origin</c> or an <c>Origin</c> that matches its own host.
 /// </para>
 /// <para>
-/// A browser never adds a bearer token on its own, and another site cannot set one without a CORS
-/// preflight that the host does not answer. Any other request needs the same origin, even an
-/// anonymous one such as the login.
+/// A bearer token skips the check. A browser never adds one on its own, and another site cannot
+/// set one without a CORS preflight, which the host does not answer. All other requests need the
+/// same origin, the login included.
 /// </para>
 /// </remarks>
 internal sealed class OriginFilter : IEndpointFilter

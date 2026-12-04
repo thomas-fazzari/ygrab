@@ -23,7 +23,7 @@ interface ChoicesProps<TValue extends string> {
 }
 
 /**
- * Sizes a summary to the longest text it can show, so its button keeps its width when the choice changes.
+ * Sizes a summary to the longest text it can show, so its button keeps its width.
  *
  * The width counts characters, which holds for the monospace font of the app.
  */

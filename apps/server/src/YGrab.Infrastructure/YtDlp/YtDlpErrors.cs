@@ -40,15 +40,14 @@ internal static class YtDlpErrors
             "terminated",
             "will begin in",
             "Premieres in",
-            // ffmpeg fails the same way on the same streams, so a retry would download them again for nothing
+            // ffmpeg fails the same way on the same streams, so a retry cannot help
             "Postprocessing:",
         ],
         StringComparison.OrdinalIgnoreCase
     );
 
     /// <summary>
-    /// Anything that is not a rate limit or a final refusal is transient: a 403, a timeout or no
-    /// error line at all.
+    /// Treats anything that is not a rate limit or a final refusal as transient.
     /// </summary>
     internal static RemoteFailure Classify(string? lastErrorLine)
     {

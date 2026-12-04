@@ -5,9 +5,6 @@ using YGrab.Domain;
 
 namespace YGrab.Engine.Jobs;
 
-/// <summary>
-/// Cancels a job and deletes it, with its row and its files.
-/// </summary>
 public static class RemoveJob
 {
     public sealed record RemoveJobRequest(JobId Id) : ICommand<RemoveJobOutcome>;

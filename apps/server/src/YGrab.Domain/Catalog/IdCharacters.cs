@@ -12,7 +12,6 @@ internal static class IdCharacters
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
     );
 
-    /// <returns>The error, or null when <paramref name="value"/> is a valid id.</returns>
     internal static ValidationError? Validate(string? value, string? prefix = null)
     {
         if (string.IsNullOrWhiteSpace(value) || value.AsSpan().ContainsAnyExcept(_allowed))

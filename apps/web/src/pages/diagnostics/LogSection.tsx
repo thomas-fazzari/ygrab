@@ -111,7 +111,7 @@ function SaveButton(props: { readonly lines: readonly LogLine[] }) {
 }
 
 interface LogLinesProps {
-  /** Newest first. */
+  // Newest first
   readonly lines: readonly LogLine[];
   readonly query: string;
 }

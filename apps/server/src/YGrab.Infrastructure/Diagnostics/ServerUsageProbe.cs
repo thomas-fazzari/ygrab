@@ -13,7 +13,7 @@ namespace YGrab.Infrastructure.Diagnostics;
 /// <remarks>
 /// <para>
 /// A running job creates, renames and deletes files during the walk. The walk skips a file that
-/// is gone, so the size is close and the read never fails.
+/// is gone, so the size is approximate and the read never fails.
 /// </para>
 /// </remarks>
 internal sealed class ServerUsageProbe(IOptions<StorageOptions> options) : IServerUsage

@@ -3,9 +3,6 @@
 
 namespace YGrab.Engine.Jobs;
 
-/// <summary>
-/// Ends the pause of the cooldown now and resumes the jobs.
-/// </summary>
 public static class EndCooldown
 {
     public sealed record EndCooldownRequest : ICommand<Done>;

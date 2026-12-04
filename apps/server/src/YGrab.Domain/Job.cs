@@ -7,14 +7,9 @@ namespace YGrab.Domain;
 /// One request to grab, as an immutable state machine.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Each runner step applies one transition, which returns the next state.
-/// </para>
-/// <para>
-/// A step that does not fit the current state is a bug and throws
-/// <see cref="InvalidOperationException"/>. <see cref="Progress"/>, <see cref="Requeue"/>,
-/// <see cref="Abort"/> and <see cref="Expire"/> return the job unchanged when they do not apply.
-/// </para>
+/// A transition that does not fit the current state throws <see cref="InvalidOperationException"/>.
+/// <see cref="Progress"/>, <see cref="Requeue"/>, <see cref="Abort"/> and <see cref="Expire"/>
+/// return the job unchanged instead.
 /// </remarks>
 public sealed record Job
 {
@@ -37,28 +32,25 @@ public sealed record Job
 
     public JobState State { get; private init; } = null!;
 
-    /// <summary>
-    /// The release and its tracks, once the catalog answered.
-    /// </summary>
     public JobRelease? Resolved { get; private init; }
 
     /// <summary>
-    /// The video that yt-dlp kept in the files of the job, which a video job holds once it is downloaded.
+    /// The video file that yt-dlp kept, once a video job downloaded it.
     /// </summary>
     public VideoInfo? KeptVideo { get; private init; }
 
     /// <summary>
-    /// The failed tries of the current step, which is the resolve or the current track.
+    /// The failed tries of the current step (the resolve or the current track).
     /// </summary>
     public int Attempt { get; private init; }
 
     /// <summary>
-    /// Why the files lack the provider tags, which an audio job holds once it is packaged without them.
+    /// Why the files lack the provider tags.
     /// </summary>
     public EnrichmentFailure? EnrichmentFailure { get; private init; }
 
     /// <summary>
-    /// The download progress from 0 to 100. It is not stored.
+    /// The progress from 0 to 100. It is not stored.
     /// </summary>
     public int Percent { get; private init; }
 
@@ -184,21 +176,20 @@ public sealed record Job
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only a queued, active, ready or incomplete job covers a request. An expired, failed or
-    /// skipped job covers nothing.
+    /// Only a queued, active, ready or incomplete job covers a request.
     /// </para>
     /// <para>
-    /// A video job covers a video request with the same video id and quality, and an audio job
-    /// never covers a video request or the other way round. For two audio jobs:
+    /// A video job covers a video request with the same video id and quality. An audio job covers
+    /// only audio requests:
     /// </para>
     /// <list type="bullet">
     /// <item><description>A track job covers its own link and the link of its resolved track.</description></item>
     /// <item><description>An album or album playlist job covers its own link.</description></item>
-    /// <item><description>A resolved album or album playlist job covers the link of its album and the link of a track that it holds.</description></item>
+    /// <item><description>A resolved album or album playlist job covers the link of its album and of a track that it holds.</description></item>
     /// </list>
     /// <para>
-    /// A track that is missing is not held. The resolved track of a track job can have another
-    /// video id than its link, since a link to a music video resolves to its audio counterpart.
+    /// A missing track is not held. The resolved track of a track job can have another video id
+    /// than its link, since a link to a music video resolves to its audio counterpart.
     /// </para>
     /// </remarks>
     public bool Covers(JobRequest request)
@@ -220,14 +211,12 @@ public sealed record Job
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only a queued, active, ready or incomplete job covers another job. An expired, failed or
-    /// skipped job covers nothing.
+    /// Only a queued, active, ready or incomplete job covers another job.
     /// </para>
     /// <list type="bullet">
     /// <item><description>A track job covers a track job that holds the same video id.</description></item>
     /// <item><description>A track job never covers an album or album playlist job.</description></item>
-    /// <item><description>An album or album playlist job covers an album or album playlist job of the same album.</description></item>
-    /// <item><description>An album or album playlist job covers a track job whose track it holds.</description></item>
+    /// <item><description>An album or album playlist job covers a job of the same album, or a track job whose track it holds.</description></item>
     /// </list>
     /// <para>
     /// The held video id is the one of the resolved track, which can differ from the id of the link.
@@ -328,7 +317,6 @@ public sealed record Job
         return percent == Percent ? this : this with { Percent = percent };
     }
 
-    /// <param name="info">What yt-dlp reported about the video file that it kept.</param>
     public Job CompleteVideo(VideoInfo info)
     {
         ArgumentNullException.ThrowIfNull(info);
@@ -401,7 +389,7 @@ public sealed record Job
             };
     }
 
-    /// <param name="enrichmentFailure">Why the files lack the provider tags, or null when they have them or the job has none to get.</param>
+    /// <param name="enrichmentFailure">Null when the files have the provider tags or the job gets none.</param>
     public Job Finish(
         string fileName,
         long fileSize,
@@ -463,15 +451,14 @@ public sealed record Job
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only a failed or incomplete job retries. Any other state throws, so the caller checks
-    /// <see cref="CanRetry"/> first.
+    /// Any state but failed or incomplete throws, so the caller checks <see cref="CanRetry"/> first.
     /// </para>
     /// <para>
     /// Missing and refused tracks go back to pending, and so do done tracks whose file is gone. A
     /// video job drops its kept video when the file is gone.
     /// </para>
     /// </remarks>
-    /// <param name="gone">The video ids whose file is gone, which the caller finds out since the domain does no I/O.</param>
+    /// <param name="gone">The video ids whose file is gone. The caller supplies them since the domain does no I/O.</param>
     public Job Retry(IReadOnlySet<VideoId> gone)
     {
         ArgumentNullException.ThrowIfNull(gone);
@@ -518,8 +505,8 @@ public sealed record Job
     private bool Holds(VideoId videoId) =>
         Tracks.Any(track => track.Track.VideoId == videoId && !track.IsMissing);
 
-    // Two refused tracks in a row with nothing downloaded yet mean that YouTube refuses the
-    // downloads, so the job fails with RefusedMessage
+    // Two refused tracks in a row with no done track mean that YouTube refuses the downloads,
+    // so the job fails with REFUSED_MESSAGE.
     private Job GiveUp(string reason, DateTimeOffset now, bool refused)
     {
         if (State is JobState.Resolving || Request is JobRequest.Video)

@@ -12,16 +12,18 @@ namespace YGrab.Cli.Jobs;
 /// Shows one progress bar per job while the host works on it.
 /// </summary>
 /// <remarks>
+/// <para>
 /// With <c>watched</c>, it ends when each of those jobs is finished or gone, and returns the
-/// finished ones. Without, it shows every unfinished job until the token is cancelled.
+/// finished ones.
+/// </para>
+/// <para>
+/// Without <c>watched</c>, it shows every unfinished job until the token is cancelled.
+/// </para>
 /// </remarks>
 internal static class FollowProgress
 {
     private const int FULL_PERCENT = 100;
 
-    /// <summary>
-    /// Follows the jobs until each one is finished or gone, then concludes each finished one.
-    /// </summary>
     /// <returns>The highest exit code of the stream, of a removed job and of <paramref name="conclude"/>.</returns>
     public static async Task<int> UntilFinishedAsync(
         Reporter reporter,

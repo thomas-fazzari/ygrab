@@ -6,7 +6,7 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Downloads the audio of a video into the files of a job, without converting it.
+/// Downloads the audio of a video into the job files, without converting it.
 /// </summary>
 public interface IAudioSource
 {
@@ -22,9 +22,6 @@ public interface IAudioSource
     bool IsDownloaded(JobId jobId, VideoId videoId);
 }
 
-/// <summary>
-/// The audio of the video is in the files of the job.
-/// </summary>
 public sealed record Downloaded;
 
 public readonly union AudioDownload(Downloaded, RemoteFailure);

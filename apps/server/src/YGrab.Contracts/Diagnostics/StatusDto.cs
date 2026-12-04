@@ -8,9 +8,7 @@ namespace YGrab.Contracts.Diagnostics;
 /// <summary>
 /// The state of the server that the diagnostics show.
 /// </summary>
-/// <param name="StartedAt">When the server started.</param>
 /// <param name="Components">The programs and packages that YGrab runs, in a fixed order.</param>
-/// <param name="DataBytes">The size of the data folder.</param>
 /// <param name="FreeBytes">The free space of the disk of the data folder.</param>
 public sealed record StatusDto(
     DateTimeOffset StartedAt,

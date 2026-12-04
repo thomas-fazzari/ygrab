@@ -32,11 +32,9 @@ export const previousIdOf = <TValue>(result: ApiResult<TValue>) =>
     )
     .otherwise(() => null);
 
-/** Whether the server refused the input of a request. */
 export const isRefusedInput = <TValue>(result: ApiResult<TValue>) =>
   isMatching({ kind: "problem", problem: { type: VALIDATION_PROBLEM } }, result);
 
-/** Describes why a request failed, or returns null when it succeeded. */
 export const failureOf = <TValue>(result: ApiResult<TValue>) =>
   match<ApiResult<TValue>, string | null>(result)
     .with({ kind: "ok" }, () => null)

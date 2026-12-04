@@ -4,7 +4,7 @@
 namespace YGrab.Infrastructure.Jobs;
 
 /// <summary>
-/// A background service that ends quietly when the host cancels it.
+/// A background service that returns normally when the host cancels it.
 /// </summary>
 /// <remarks>
 /// A host that fails to start cancels its services without a stop, and logs the cancellation of a

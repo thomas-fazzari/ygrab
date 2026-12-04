@@ -12,7 +12,6 @@ type SectionHeadingProps = ParentProps<{
   readonly aside?: JSX.Element;
 }>;
 
-/** Renders a section title, then its detail, its children and its aside. */
 export function SectionHeading(props: SectionHeadingProps) {
   return (
     <div class={styles.heading}>

@@ -6,9 +6,6 @@ namespace YGrab.Engine.Jobs;
 /// <summary>
 /// Wakes the job loop when there may be work.
 /// </summary>
-/// <remarks>
-/// Rings that arrive before the loop waits again merge into one.
-/// </remarks>
 public sealed class JobSignal
 {
     private readonly Channel<byte> _bell = Channel.CreateBounded<byte>(

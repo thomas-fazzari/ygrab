@@ -1,5 +1,3 @@
-// YGrab's Oxlint rules.
-
 import { definePlugin } from "@oxlint/plugins";
 
 import { noArrayFilterMap } from "./rules/no-array-filter-map.ts";

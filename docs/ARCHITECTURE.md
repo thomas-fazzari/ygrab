@@ -20,7 +20,7 @@ flowchart TB
 
 The edges are enforced by the `apps/server/eng/BannedSymbols.*.txt` files and architecture tests.
 
-Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite: the job runner and the SQLite writer live in the Host.
+Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite. The job runner and the SQLite writer live in the Host.
 
 ## Conventions
 
@@ -39,7 +39,7 @@ Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or 
 
 ## Rate limits
 
-Every request comes from the VPS address, and a flagged address stays flagged. One job runs one step at a time, with a pause after each request, a backoff on transient errors and a global cooldown on rate limits. Change these values only for a reason that comes from YouTube's behavior.
+Every request comes from the VPS address, and a flagged address stays flagged. One job runs one step at a time, with a pause after each request, a backoff on transient errors and a global cooldown on rate limits. Change these values only in response to YouTube's behavior.
 
 The lyrics lookups at LRCLIB run one request at a time, with the pause `LyricsPause` between two requests. An unreachable or overloaded LRCLIB stops the lookups of the job. The lookups never touch the YouTube cooldown.
 

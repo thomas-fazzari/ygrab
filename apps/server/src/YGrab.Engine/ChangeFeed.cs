@@ -5,17 +5,11 @@ using System.Collections.Concurrent;
 
 namespace YGrab.Engine;
 
-/// <summary>
-/// A change that clients see through the change feed.
-/// </summary>
 public closed record Change;
 
 /// <summary>
-/// Hands each change to every subscriber.
+/// Hands each change to every subscriber, with no replay and no waiting.
 /// </summary>
-/// <remarks>
-/// There is no replay, and publishing never waits.
-/// </remarks>
 public sealed class ChangeFeed
 {
     internal const int SUBSCRIBER_CAPACITY = 1024;
@@ -34,11 +28,8 @@ public sealed class ChangeFeed
     }
 
     /// <summary>
-    /// Sees every change published from this call until it is disposed.
+    /// A full queue ends the subscription once the reader drains it.
     /// </summary>
-    /// <remarks>
-    /// The queue is bounded, and a full queue ends the subscription once the reader drains it.
-    /// </remarks>
     public Subscription Subscribe()
     {
         var subscription = new Subscription(
@@ -67,7 +58,7 @@ public sealed class ChangeFeed
         }
 
         /// <summary>
-        /// Reads the changes, and completes once the subscription ended and its queue is empty.
+        /// Completes once the subscription ends and its queue is empty.
         /// </summary>
         public ChannelReader<Change> Reader => _channel.Reader;
 

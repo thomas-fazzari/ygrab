@@ -5,23 +5,15 @@ using YGrab.Domain;
 
 namespace YGrab.Engine.Jobs;
 
-/// <summary>
-/// Looks up the lyrics of tracks at a provider of lyrics.
-/// </summary>
 public interface ILyricsSource
 {
     /// <summary>
-    /// Finds the lyrics of each track at the provider.
+    /// A track without lyrics, or a provider that is down, slow or overloaded, gives
+    /// <see cref="NoLyrics"/>, so a lookup never fails the job.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A track without lyrics, and a provider that is down, slow or overloaded, give
-    /// <see cref="NoLyrics"/>, so a lookup never fails the job.
-    /// </para>
-    /// <para>
     /// The source pauses between its own requests. Only a cancellation of
     /// <paramref name="cancellationToken"/> throws.
-    /// </para>
     /// </remarks>
     /// <returns>The outcome of each track, by <see cref="ReleaseTrack.Number"/>.</returns>
     ValueTask<ImmutableDictionary<int, LyricsOutcome>> FindAsync(
@@ -37,14 +29,8 @@ public sealed record NoLyrics(LyricsFailure Failure);
 
 public enum LyricsFailure
 {
-    /// <summary>
-    /// The provider flags the track as instrumental.
-    /// </summary>
     Instrumental = 0,
 
-    /// <summary>
-    /// The provider has no lyrics for the track.
-    /// </summary>
     NotFound = 1,
 
     /// <summary>

@@ -7,7 +7,7 @@ using YGrab.Cli.Api;
 namespace YGrab.Cli;
 
 /// <summary>
-/// A command that calls the configured server, and exits with the usage code when none is set.
+/// Exits with the usage code when no server is configured.
 /// </summary>
 internal abstract class ApiCommand : Command
 {

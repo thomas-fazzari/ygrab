@@ -20,5 +20,5 @@ const ReleaseSchema = v.object({
 });
 export type Release = v.InferOutput<typeof ReleaseSchema>;
 
-/** Reads the releases that `mise run release` writes, newest first. */
+// `mise run release` writes the releases, newest first
 export const readReleases = () => v.parse(v.array(ReleaseSchema), changelog);

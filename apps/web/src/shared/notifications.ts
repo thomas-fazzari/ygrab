@@ -91,7 +91,7 @@ export function notifyError(title: string, detail: string) {
 }
 
 /**
- * Adds the notifications of a job event, for `watchJobs`.
+ * Adds the notifications of an API event, for `watchJobs`.
  *
  * A job notifies when it becomes ready, incomplete or failed after the latest finish time seen, so
  * a snapshot repeats nothing and still reports the jobs that finished while the page was closed.

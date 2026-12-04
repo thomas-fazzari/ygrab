@@ -8,22 +8,15 @@ namespace YGrab.Infrastructure.Python.Catalog;
 
 internal static class PythonInvocationExceptionExtensions
 {
-    private const string RATE_LIMITED_ERROR_NAME = "RateLimitedError";
-    private const string TRANSIENT_ERROR_NAME = "TransientError";
-    private const string UNAVAILABLE_ERROR_NAME = "UnavailableError";
+    internal const string RATE_LIMITED_ERROR_NAME = "RateLimitedError";
+    internal const string TRANSIENT_ERROR_NAME = "TransientError";
+    internal const string UNAVAILABLE_ERROR_NAME = "UnavailableError";
 
     extension(PythonInvocationException exception)
     {
-        /// <summary>Gets the message of the Python exception.</summary>
         internal string Reason => exception.InnerException?.Message ?? exception.Message;
 
         /// <summary>Maps an error that a YGrab Python module raises to a remote failure.</summary>
-        /// <remarks>
-        /// <para>
-        /// The modules raise <c>RateLimitedError</c>, <c>TransientError</c> and
-        /// <c>UnavailableError</c>. Any other exception type returns null.
-        /// </para>
-        /// </remarks>
         internal RemoteFailure? ToRemoteFailure() =>
             exception.PythonExceptionType switch
             {

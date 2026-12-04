@@ -23,12 +23,10 @@ namespace YGrab.Infrastructure.YtDlp;
 /// <see cref="YtDlpAudioSource"/>.
 /// </para>
 /// <para>
-/// yt-dlp embeds the metadata, the thumbnail and the chapters, and prints the title and the
-/// channel. A video that yt-dlp reports no title for gets its id as title.
+/// yt-dlp prints the title and the channel. A video without a title gets its id as title.
 /// </para>
 /// <para>
-/// yt-dlp writes into the work folder of the job, which is deleted after each run. The tracks
-/// folder gets <see cref="INFO_FILE_NAME"/> first and the video file after it, through
+/// The tracks folder gets <see cref="INFO_FILE_NAME"/> first and the video file after it, through
 /// <see cref="TrackFiles"/>, so a video file there always has its info.
 /// </para>
 /// <para>

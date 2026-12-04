@@ -1,8 +1,7 @@
 name: Image
 
-# Builds the image for each platform on a runner of that platform, since .NET does not run under QEMU.
-# With a version, pushes both images by digest and tags one multi-platform image.
-# A manual run builds them without a push, to check the build before a release
+# Builds the image on a runner of each platform, since .NET does not run under QEMU.
+# With a version, pushes both images by digest and tags one multi-platform image. Without one, only builds.
 on:
   workflow_dispatch:
   workflow_call:

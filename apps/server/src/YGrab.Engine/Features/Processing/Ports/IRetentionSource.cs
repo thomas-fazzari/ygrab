@@ -6,7 +6,7 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Gives the retention of the finished jobs, which the settings can change while the host runs.
+/// The retention of finished jobs, which the settings can change while the host runs.
 /// </summary>
 public interface IRetentionSource
 {

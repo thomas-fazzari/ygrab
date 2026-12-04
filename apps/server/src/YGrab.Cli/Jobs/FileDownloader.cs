@@ -20,7 +20,6 @@ internal static class FileDownloader
     );
 
     /// <param name="output">A folder or a file path, or null for the current folder.</param>
-    /// <returns>The exit code.</returns>
     public static async Task<int> SaveAsync(
         Reporter reporter,
         ApiClient api,

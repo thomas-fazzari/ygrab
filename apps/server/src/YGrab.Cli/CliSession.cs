@@ -8,16 +8,13 @@ using YGrab.Cli.Configuration;
 
 namespace YGrab.Cli;
 
-/// <summary>
-/// What a command needs: the one HttpClient of the process and the reporter.
-/// </summary>
 internal sealed class CliSession(HttpClient http, Reporter reporter)
 {
     public Reporter Reporter => reporter;
 
     public HttpClient Http => http;
 
-    /// <returns>The client of the configured server, or null after a usage error.</returns>
+    /// <returns>Null after a usage error.</returns>
     public ApiClient? Api()
     {
         CliConfig config;
@@ -43,8 +40,7 @@ internal sealed class CliSession(HttpClient http, Reporter reporter)
     }
 
     /// <summary>
-    /// Accepts an absolute http or https URL and ends its path with a slash, so that a relative
-    /// path keeps the folder of a proxy.
+    /// Ends the path with a slash, so a relative path keeps the folder of a proxy.
     /// </summary>
     public static bool TryParseUrl(string? text, [NotNullWhen(true)] out Uri? url)
     {

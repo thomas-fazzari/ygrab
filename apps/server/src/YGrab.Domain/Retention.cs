@@ -6,9 +6,7 @@ namespace YGrab.Domain;
 /// <summary>
 /// How long a finished job keeps its files, then its place in the history.
 /// </summary>
-/// <param name="Audio">The retention of the files of an audio job.</param>
-/// <param name="Video">The retention of the file of a video job, which is far bigger.</param>
-/// <param name="History">How long a finished job stays in the history.</param>
+/// <param name="Video">The retention of the file of a video job, which is larger.</param>
 public sealed record Retention(TimeSpan Audio, TimeSpan Video, TimeSpan History)
 {
     /// <summary>

@@ -46,12 +46,11 @@ const PLACEHOLDERS: Readonly<Record<JobMode, string>> = {
 
 export interface Existing {
   readonly id: JobId;
-  /** Starts a new job on the link anyway. */
   readonly downloadAnyway: () => void;
 }
 
 interface GrabFormProps {
-  /** Shows the job that already holds the link, or clears it with null. */
+  // Null clears the job that is shown
   readonly onExisting: (existing: Existing | null) => void;
 }
 
@@ -154,7 +153,6 @@ export function GrabForm(props: GrabFormProps) {
   );
 }
 
-/** Calls back with the text of a paste outside any text field, such as Ctrl+V on the page. */
 function onPasteOutsideFields(onPaste: (text: string) => void) {
   const paste = (event: ClipboardEvent) => {
     const text = event.clipboardData?.getData("text").trim() ?? "";
@@ -226,7 +224,6 @@ interface QualityChoiceProps {
   readonly onChange: (value: VideoQuality) => void;
 }
 
-// Chips on wide screens and a select on narrow ones, both bound to the same value
 function QualityChoice(props: QualityChoiceProps) {
   const choice = { name: "Quality", choices: VIDEO_QUALITIES, labels: QUALITY_LABELS } as const;
   return (

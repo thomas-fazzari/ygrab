@@ -16,8 +16,8 @@ namespace YGrab.Infrastructure.YtDlp;
 /// It keeps the best audio stream as it is: Opus in <c>.opus</c> or AAC in <c>.m4a</c>.
 /// </para>
 /// <para>
-/// yt-dlp writes into the work folder of the job, which is deleted after each run. A finished
-/// download moves to the tracks folder first, through <see cref="TrackFiles"/>.
+/// yt-dlp writes into the work folder, which is deleted after each run, so a finished download
+/// moves to the tracks folder first, through <see cref="TrackFiles"/>.
 /// </para>
 /// </remarks>
 internal sealed class YtDlpAudioSource(YtDlpRunner runner, IOptions<StorageOptions> storage)

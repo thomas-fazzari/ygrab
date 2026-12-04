@@ -45,17 +45,15 @@ export interface LogLineText {
   readonly message: string;
 }
 
-/** The text of a line after its time and level, which the filter searches. */
+// The part of a line that the filter searches
 export const bodyOf = (line: LogLineText) => `${line.source}: ${line.message}`;
 
 const lineText = (line: LogLineText) =>
   `${formatDay(line.time)} ${formatTime(line.time)} ${LEVEL_CODES[line.level]} ${bodyOf(line)}`;
 
-/** Writes the lines oldest first, one per entry, a multi-line message on its following lines. */
 export const logText = (lines: readonly LogLineText[]) =>
   lines.map((line) => `${lineText(line)}\n`).join("");
 
-/** Writes the facts of each card, then the last lines of the log. */
 export function reportText(groups: readonly FactGroup[], lines: readonly LogLineText[]) {
   const facts = groups.flat().map(({ key, value }) => `${key}: ${value}\n`);
   return `${facts.join("")}\n${logText(lines.slice(-REPORT_LINES))}`;
@@ -66,7 +64,6 @@ export interface Segment {
   readonly match: boolean;
 }
 
-/** Splits `text` around each case-insensitive match of `query`. */
 export function highlight(text: string, query: string): Segment[] {
   const needle = query.toLowerCase();
   if (needle === "") {
@@ -90,7 +87,6 @@ export function highlight(text: string, query: string): Segment[] {
   return segments.filter((segment) => segment.text !== "");
 }
 
-/** Saves `text` as a file through the browser's download. */
 export function saveText(text: string, fileName: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");

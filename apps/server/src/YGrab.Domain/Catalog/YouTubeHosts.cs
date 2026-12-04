@@ -3,9 +3,6 @@
 
 namespace YGrab.Domain;
 
-/// <summary>
-/// The checks that the link parsers share.
-/// </summary>
 internal static class YouTubeHosts
 {
     internal const string SHORT_HOST = "youtu.be";
@@ -13,7 +10,7 @@ internal static class YouTubeHosts
     internal static bool IsHttp(Uri uri) => uri.IsAbsoluteUri && uri.Scheme is "https" or "http";
 
     /// <summary>
-    /// Whether the host is <see cref="SHORT_HOST"/>, which has the video id as its path.
+    /// Whether the host is <see cref="SHORT_HOST"/>, where the path is the video id.
     /// </summary>
     internal static bool IsShort(Uri uri) => uri.Host is SHORT_HOST;
 

@@ -6,11 +6,8 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// Loads the stored jobs and the cooldown at start.
-/// </summary>
-/// <remarks>
 /// A job that a stopped process interrupted goes back to the queue with its tracks.
-/// </remarks>
+/// </summary>
 public static class RestoreJobs
 {
     public sealed record RestoreJobsRequest : ICommand<Done>;
