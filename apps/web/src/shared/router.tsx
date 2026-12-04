@@ -84,6 +84,7 @@ type LinkProps = Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onC
  */
 export function Link(props: LinkProps) {
   const router = useContext(RouterContext);
+  const anchorProps = omit(props, "onFollow");
   const opensInApp = (event: MouseEvent) =>
     !event.defaultPrevented &&
     isPlainClick(event) &&
@@ -97,7 +98,7 @@ export function Link(props: LinkProps) {
     props.onFollow?.();
   };
   return (
-    <a {...omit(props, "onFollow")} href={props.href} onClick={follow}>
+    <a {...anchorProps} href={props.href} onClick={follow}>
       {props.children}
     </a>
   );

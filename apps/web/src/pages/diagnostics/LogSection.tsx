@@ -29,12 +29,11 @@ const LOG_FILE_NAME = "ygrab-log.txt";
 const TITLE = "Log Stream";
 const SKELETON_LINES = [56, 41, 68, 47, 33, 61, 44, 52];
 
-const [levels, setLevels] = makePersisted(
-  createSignal<readonly LevelFilter[]>(DEFAULT_LEVEL_FILTERS),
-  storedAs("diagnostics.levels", LevelFiltersSchema),
-);
-
 export function LogSection(props: { readonly feed: LogFeed }) {
+  const [levels, setLevels] = makePersisted(
+    createSignal<readonly LevelFilter[]>(DEFAULT_LEVEL_FILTERS, { ownedWrite: true }),
+    storedAs("diagnostics.levels", LevelFiltersSchema),
+  );
   const [query, setQuery] = createSignal("");
   const visible = createMemo(() => {
     const needle = query().toLowerCase();

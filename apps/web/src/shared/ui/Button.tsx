@@ -25,7 +25,7 @@ export function Button(props: ButtonProps) {
       type={props.type ?? "button"}
       value={props.value}
       autofocus={props.autofocus}
-      onClick={props.onClick}
+      onClick={(event) => props.onClick?.(event)}
     >
       {props.children}
     </button>

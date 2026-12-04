@@ -9,9 +9,9 @@ const KEY_PREFIX = "ygrab.";
 /**
  * Returns the options of `makePersisted` that keep a signal in local storage under `ygrab.<key>`.
  *
- * A stored value that does not match `schema` leaves the signal at its initial value. Call
- * `makePersisted` at module level, since restoring the stored value writes to the signal, which
- * Solid refuses inside a component.
+ * A stored value that does not match `schema` leaves the signal at its initial value. Restoring
+ * the stored value writes to the signal during its creation, so create the signal with
+ * `{ ownedWrite: true }` for Solid to allow this write inside a component or a `createRoot`.
  */
 export const storedAs = <TValue>(key: string, schema: v.GenericSchema<unknown, TValue>) => ({
   name: `${KEY_PREFIX}${key}`,

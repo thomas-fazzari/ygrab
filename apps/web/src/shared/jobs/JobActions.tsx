@@ -95,8 +95,9 @@ function createJobAction(props: JobActionsProps, cardOf: () => HTMLElement | nul
     const target = focusTargetOf(card, focusTarget);
     setSending(true);
     const { job } = props;
-    const text = failureOf(await jobAction.send(job));
+    const result = await jobAction.send(job);
     yield;
+    const text = failureOf(result);
     props.onFailure(text === null ? null : { state: job.state, text });
     if (text !== null) {
       notifyError(`Cannot ${jobAction.verb} ${nameOf(job)}`, text);
