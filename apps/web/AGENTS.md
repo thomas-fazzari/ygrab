@@ -2,7 +2,7 @@
 
 `apps/web/` is a SolidJS 2 front end. Vite builds it into `apps/server/src/YGrab.Host/wwwroot`. The host serves the build and the API under `/api`.
 
-- Tooling: bun, Vite, oxlint (type-aware, see rules in `oxlint/`), oxfmt, stylelint and TypeScript 7. Run `mise run web:check` before you report work as done. `mise run fix` formats.
+- Tooling: bun, Vite, oxlint (type-aware, see rules in `oxlint/`), oxfmt, stylelint, knip and tsrs. Run `mise run web:check` before you report work as done. `mise run fix` formats.
 - Pin exact versions in `package.json`. Commit `bun.lock`.
 - Check an API name in `node_modules/solid-js/CHEATSHEET.md` and the installed typings. Solid 2 differs from Solid 1 and from React.
 - Derive values with memos. Do not copy state into signals.

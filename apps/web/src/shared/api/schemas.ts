@@ -2,7 +2,7 @@ import * as v from "valibot";
 
 export const JOB_MODES = ["audio", "video"] as const;
 export const VIDEO_QUALITIES = ["720p", "1080p", "1440p", "2160p", "best", "audio"] as const;
-export const JOB_STATES = [
+const JOB_STATES = [
   "queued",
   "resolving",
   "downloading",
@@ -14,8 +14,8 @@ export const JOB_STATES = [
   "skipped",
   "expired",
 ] as const;
-export const TRACK_STATES = ["pending", "done", "missing", "refused"] as const;
-export const ENRICHMENT_FAILURES = ["no_match", "unreachable", "provider_error"] as const;
+const TRACK_STATES = ["pending", "done", "missing", "refused"] as const;
+const ENRICHMENT_FAILURES = ["no_match", "unreachable", "provider_error"] as const;
 
 const IdSchema = v.pipe(v.string(), v.uuid());
 export const TimestampSchema = v.pipe(v.string(), v.isoTimestamp());
@@ -26,16 +26,16 @@ export type JobId = v.InferOutput<typeof IdSchema>;
 
 export const JobModeSchema = v.picklist(JOB_MODES);
 export const VideoQualitySchema = v.picklist(VIDEO_QUALITIES);
-export const JobStateSchema = v.picklist(JOB_STATES);
-export const TrackStateSchema = v.picklist(TRACK_STATES);
-export const EnrichmentFailureSchema = v.picklist(ENRICHMENT_FAILURES);
+const JobStateSchema = v.picklist(JOB_STATES);
+const TrackStateSchema = v.picklist(TRACK_STATES);
+const EnrichmentFailureSchema = v.picklist(ENRICHMENT_FAILURES);
 
 export type JobMode = v.InferOutput<typeof JobModeSchema>;
 export type VideoQuality = v.InferOutput<typeof VideoQualitySchema>;
 
 export const DEFAULT_QUALITY: VideoQuality = "1080p";
 
-export const TrackSchema = v.object({
+const TrackSchema = v.object({
   number: v.pipe(v.number(), v.integer()),
   title: v.string(),
   state: TrackStateSchema,
@@ -69,9 +69,9 @@ export const JobSchema = v.object({
 });
 export type Job = v.InferOutput<typeof JobSchema>;
 
-export const JobsSchema = v.array(JobSchema);
+const JobsSchema = v.array(JobSchema);
 
-export const StartJobRequestSchema = v.object({
+const StartJobRequestSchema = v.object({
   link: v.string(),
   mode: JobModeSchema,
   quality: VideoQualitySchema,
@@ -80,10 +80,8 @@ export const StartJobRequestSchema = v.object({
 export type StartJobRequest = v.InferOutput<typeof StartJobRequestSchema>;
 
 export const StartedJobSchema = v.object({ id: IdSchema });
-export type StartedJob = v.InferOutput<typeof StartedJobSchema>;
 
 export const JobRemovedSchema = v.object({ id: IdSchema });
-export type JobRemoved = v.InferOutput<typeof JobRemovedSchema>;
 
 export const CooldownSchema = v.object({
   strikes: v.pipe(v.number(), v.integer()),
@@ -93,23 +91,14 @@ export const CooldownSchema = v.object({
 export type Cooldown = v.InferOutput<typeof CooldownSchema>;
 
 export const SnapshotSchema = v.object({ jobs: JobsSchema, cooldown: CooldownSchema });
-export type Snapshot = v.InferOutput<typeof SnapshotSchema>;
 
-export const LoginRequestSchema = v.object({ token: v.string() });
+const LoginRequestSchema = v.object({ token: v.string() });
 export type LoginRequest = v.InferOutput<typeof LoginRequestSchema>;
 
 export const SessionSchema = v.object({ authEnabled: v.boolean() });
-export type Session = v.InferOutput<typeof SessionSchema>;
 
-export const LOG_LEVELS = [
-  "trace",
-  "debug",
-  "information",
-  "warning",
-  "error",
-  "critical",
-] as const;
-export const LogLevelSchema = v.picklist(LOG_LEVELS);
+const LOG_LEVELS = ["trace", "debug", "information", "warning", "error", "critical"] as const;
+const LogLevelSchema = v.picklist(LOG_LEVELS);
 export type LogLevel = v.InferOutput<typeof LogLevelSchema>;
 
 export const LogEntrySchema = v.object({

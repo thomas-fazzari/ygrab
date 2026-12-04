@@ -45,7 +45,7 @@ type EventSchemas<TSchemas> = {
   readonly [TName in keyof TSchemas]: TName extends typeof DISCONNECTED ? never : v.GenericSchema;
 };
 
-export type ServerEvent<
+type ServerEvent<
   TSchemas extends EventSchemas<TSchemas>,
   TName extends keyof TSchemas & string = keyof TSchemas & string,
 > = {
@@ -53,7 +53,7 @@ export type ServerEvent<
 }[TName];
 
 /** Marks a lost connection. The events that follow come from a new connection. */
-export interface Disconnected {
+interface Disconnected {
   readonly event: typeof DISCONNECTED;
 }
 
@@ -168,7 +168,7 @@ function watchConnection(source: EventSource, onClosed: () => void, onLost: () =
  * closes for good (a refused request for example). An event that does not match its schema is a
  * contract bug. It closes the stream and throws a `ValiError`.
  */
-export function streamEvents<TSchemas extends EventSchemas<TSchemas>>(
+function streamEvents<TSchemas extends EventSchemas<TSchemas>>(
   url: string,
   schemas: TSchemas,
 ): AsyncIterableIterator<StreamItem<TSchemas>, void> {
@@ -212,7 +212,7 @@ export function streamEvents<TSchemas extends EventSchemas<TSchemas>>(
  * go on. The wait grows with each failure, ends early when the page becomes visible, and resets on
  * an item from the server.
  */
-export function reconnecting<TSchemas extends EventSchemas<TSchemas>>(
+function reconnecting<TSchemas extends EventSchemas<TSchemas>>(
   connect: () => AsyncIterator<StreamItem<TSchemas>, void>,
   canReconnect: () => Promise<boolean>,
 ): AsyncIterableIterator<StreamItem<TSchemas>, void> {

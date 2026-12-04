@@ -3,8 +3,6 @@ import * as v from "valibot";
 
 import {
   CooldownSchema,
-  JobSchema,
-  JobsSchema,
   NoContentSchema,
   parseJsonWith,
   ProblemSchema,
@@ -66,7 +64,7 @@ function readProblem(text: string): Problem {
  * is a contract bug and throws a `ValiError`. An answer without a body reads as JSON `null`,
  * which `NoContentSchema` matches. A 401 outside the login loads the login page.
  */
-export async function request<TSchema extends v.GenericSchema>(
+async function request<TSchema extends v.GenericSchema>(
   method: HttpMethod,
   path: string,
   schema: TSchema,
@@ -92,9 +90,6 @@ export const login = (body: LoginRequest) => request("POST", LOGIN_PATH, NoConte
 export const logout = () => request("POST", "/logout", NoContentSchema);
 export const getSession = () => request("GET", "/session", SessionSchema);
 export const startJob = (body: StartJobRequest) => request("POST", "/jobs", StartedJobSchema, body);
-export const listJobs = (limit?: number) =>
-  request("GET", limit === undefined ? "/jobs" : `/jobs?limit=${limit}`, JobsSchema);
-export const getJob = (id: JobId) => request("GET", `/jobs/${id}`, JobSchema);
 export const retryJob = (id: JobId) => request("POST", `/jobs/${id}/retry`, NoContentSchema);
 export const moveJob = (id: JobId, before: JobId | null) =>
   request("POST", `/jobs/${id}/move`, NoContentSchema, { before });
