@@ -40,6 +40,6 @@
   }
 
   .button[data-danger]:hover {
-    box-shadow: inset 0 0 0 1px var(--color-error);
+    box-shadow: var(--ring) var(--color-error);
   }
 }
