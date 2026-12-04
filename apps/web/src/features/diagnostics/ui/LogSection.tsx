@@ -1,39 +1,32 @@
-import { makePersisted } from "@solid-primitives/storage";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import DownloadIcon from "~icons/solar/download-minimalistic-linear";
 
-import { createMinuteClock, formatDay, formatTime } from "@/shared/clock.ts";
-import { storedAs } from "@/shared/storage.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { MultiSelect } from "@/shared/ui/MultiSelect.tsx";
-import { SearchField } from "@/shared/ui/SearchField.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton.tsx";
-import type { LogFeed, LogLine } from "./logFeed.ts";
-import styles from "./LogSection.module.css";
+import type { LogFeed, LogLine } from "@/features/diagnostics/model/logFeed.ts";
 import {
   bodyOf,
-  DEFAULT_LEVEL_FILTERS,
   FILTER_OF_LEVEL,
   highlight,
   LEVEL_CODES,
   LEVEL_FILTER_LABELS,
   LEVEL_FILTERS,
-  LevelFiltersSchema,
   logText,
-  saveText,
-} from "./logText.ts";
-import type { LevelFilter } from "./logText.ts";
+} from "@/features/diagnostics/model/logText.ts";
+import { createLevelFilters } from "@/features/diagnostics/state/diagnostics.ts";
+import { saveText } from "@/features/diagnostics/ui/saveText.ts";
+import { createMinuteClock, formatDay, formatTime } from "@/shared/clock.ts";
+import { Button } from "@/shared/ui/Button.tsx";
+import { MultiSelect } from "@/shared/ui/MultiSelect.tsx";
+import { SearchField } from "@/shared/ui/SearchField.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
+import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton.tsx";
+import styles from "./LogSection.module.css";
 
 const LOG_FILE_NAME = "ygrab-log.txt";
 const TITLE = "Log Stream";
 const SKELETON_LINES = [56, 41, 68, 47, 33, 61, 44, 52];
 
 export function LogSection(props: { readonly feed: LogFeed }) {
-  const [levels, setLevels] = makePersisted(
-    createSignal<readonly LevelFilter[]>(DEFAULT_LEVEL_FILTERS, { ownedWrite: true }),
-    storedAs("diagnostics.levels", LevelFiltersSchema),
-  );
+  const [levels, setLevels] = createLevelFilters();
   const [query, setQuery] = createSignal("");
   const visible = createMemo(() => {
     const needle = query().toLowerCase();

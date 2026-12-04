@@ -2,12 +2,15 @@ import { dynamic } from "@solidjs/web";
 import { createEffect, createMemo, createProjection, Errored, Show } from "solid-js";
 import type { Component, ParentProps } from "solid-js";
 
-import { DIAGNOSTICS_ROUTE, DiagnosticsPage } from "@/pages/diagnostics/DiagnosticsPage.tsx";
-import { HomePage } from "@/pages/home/HomePage.tsx";
-import { JobsPage } from "@/pages/jobs/JobsPage.tsx";
-import { LoginPage } from "@/pages/login/LoginPage.tsx";
-import { NotFoundPage } from "@/pages/not-found/NotFoundPage.tsx";
-import { RELEASE_NOTES_ROUTE, ReleaseNotesPage } from "@/pages/release-notes/ReleaseNotesPage.tsx";
+import { NotFoundPage } from "@/app/NotFoundPage.tsx";
+import { DIAGNOSTICS_ROUTE, DiagnosticsPage } from "@/features/diagnostics/ui/DiagnosticsPage.tsx";
+import { HomePage } from "@/features/home/ui/HomePage.tsx";
+import { JobsPage } from "@/features/jobs/ui/JobsPage.tsx";
+import { LoginPage } from "@/features/login/ui/LoginPage.tsx";
+import {
+  RELEASE_NOTES_ROUTE,
+  ReleaseNotesPage,
+} from "@/features/release-notes/ui/ReleaseNotesPage.tsx";
 import { emptyFeed, JobFeedContext, watchJobs } from "@/shared/jobs/jobFeed.ts";
 import type { JobFeed } from "@/shared/jobs/jobFeed.ts";
 import { noteEvent } from "@/shared/notifications.ts";

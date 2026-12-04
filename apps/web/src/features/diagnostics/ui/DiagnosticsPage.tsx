@@ -1,26 +1,15 @@
-import {
-  createMemo,
-  createProjection,
-  createSignal,
-  For,
-  Loading,
-  onSettled,
-  Repeat,
-  Show,
-  useContext,
-} from "solid-js";
+import { createSignal, For, Loading, onSettled, Repeat, Show } from "solid-js";
 import { match } from "ts-pattern";
 import CheckIcon from "~icons/solar/check-linear";
 import CopyIcon from "~icons/solar/copy-linear";
 import DownloadIcon from "~icons/solar/download-minimalistic-linear";
 
-import { getStatus } from "@/shared/api/client.ts";
-import { logEvents } from "@/shared/api/events.ts";
-import type { LogEvent } from "@/shared/api/events.ts";
+import { reportText } from "@/features/diagnostics/model/logText.ts";
+import type { FactGroup } from "@/features/diagnostics/model/serverFacts.ts";
+import { createDiagnostics } from "@/features/diagnostics/state/diagnostics.ts";
+import { LogSection, LogSectionSkeleton } from "@/features/diagnostics/ui/LogSection.tsx";
+import { saveText } from "@/features/diagnostics/ui/saveText.ts";
 import { failureOf } from "@/shared/api/failures.ts";
-import { createMinuteClock } from "@/shared/clock.ts";
-import { scan } from "@/shared/iterators.ts";
-import { JobFeedContext } from "@/shared/jobs/jobFeed.ts";
 import { notifyError } from "@/shared/notifications.ts";
 import { Button } from "@/shared/ui/Button.tsx";
 import { IconSwap } from "@/shared/ui/IconSwap.tsx";
@@ -28,12 +17,6 @@ import { PageTitle } from "@/shared/ui/PageTitle.tsx";
 import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
 import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton.tsx";
 import styles from "./DiagnosticsPage.module.css";
-import { applyLogEvent, emptyLogFeed } from "./logFeed.ts";
-import type { LogFeed } from "./logFeed.ts";
-import { LogSection, LogSectionSkeleton } from "./LogSection.tsx";
-import { reportText, saveText } from "./logText.ts";
-import { appFacts, queueFacts, toolFacts } from "./serverFacts.ts";
-import type { FactGroup } from "./serverFacts.ts";
 
 export const DIAGNOSTICS_ROUTE = "/diagnostics";
 
@@ -43,19 +26,8 @@ const SERVER_TITLE = "Server";
 const SKELETON_GROUPS = 3;
 const SKELETON_FACTS = 4;
 
-const watchLogs = () => scan<LogEvent, LogFeed>(logEvents(), emptyLogFeed, applyLogEvent);
-
 export function DiagnosticsPage() {
-  const jobs = useContext(JobFeedContext);
-  const logs = createProjection<LogFeed>(watchLogs, emptyLogFeed);
-  const status = createMemo(() => getStatus());
-  const now = createMinuteClock();
-  const groups = createMemo((): readonly FactGroup[] => {
-    const result = status();
-    return result.kind === "ok"
-      ? [appFacts(result.value, now()), toolFacts(result.value), queueFacts(jobs, now())]
-      : [];
-  });
+  const { logs, status, groups } = createDiagnostics();
 
   return (
     <>

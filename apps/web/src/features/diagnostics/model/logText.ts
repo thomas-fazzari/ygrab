@@ -2,7 +2,7 @@ import * as v from "valibot";
 
 import type { LogLevel } from "@/shared/api/schemas.ts";
 import { formatDay, formatTime } from "@/shared/clock.ts";
-import type { FactGroup } from "./serverFacts.ts";
+import type { FactGroup } from "@/features/diagnostics/model/serverFacts.ts";
 
 export const LEVEL_FILTERS = ["debug", "info", "warn", "error"] as const;
 export type LevelFilter = (typeof LEVEL_FILTERS)[number];
@@ -85,13 +85,4 @@ export function highlight(text: string, query: string): Segment[] {
   }
   segments.push({ text: text.slice(start), match: false });
   return segments.filter((segment) => segment.text !== "");
-}
-
-export function saveText(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
 }

@@ -104,9 +104,15 @@ depends = ["web:install"]
 dir = "{{config_root}}/apps/web"
 run = "bun run typecheck"
 
+[tasks."web:test"]
+description = "Runs the front-end tests with bun test"
+depends = ["web:install"]
+dir = "{{config_root}}/apps/web"
+run = "bun run test"
+
 [tasks."web:check"]
-description = "Lints, type-checks and builds the front end"
-depends = ["web:lint", "web:typecheck", "web:build"]
+description = "Lints, type-checks, tests and builds the front end"
+depends = ["web:lint", "web:typecheck", "web:test", "web:build"]
 
 [tasks.check]
 description = "Runs every formatting, lint, analyzer and test check"

@@ -11,7 +11,15 @@
 - Write a store through its draft setter: `setStore((draft) => { draft.x = 1; })`.
 - Parse every API answer and event with a valibot schema from `src/shared/api/schemas.ts`, and derive its type with `v.InferOutput`. Add a schema before you add a call.
 - Add an event to `EventNames` and `apiEventSchemas` in `src/shared/api/events.ts`, not to a new stream. The log stream of `/api/logs` is the only other stream, with `LogEventNames` and `logEventSchemas`, so that only the Diagnostics page receives the log lines.
-- Put code that several pages use in `src/shared`. A page never imports from another page.
+- Layout, enforced by `ygrab/feature-boundaries`:
+  - `src/app`: the shell, the routes, the not-found page and the global styles. It composes the features.
+  - `src/features/<feature>`: one folder per page, such as `home` or `diagnostics`. A feature never imports another feature.
+  - `src/shared`: code that several features use, such as the API client, the job feed and the notifications. It never imports `app` or a feature.
+- A feature has three layers. A layer imports its own layer and the layers below it:
+  - `model`: TypeScript that imports nothing from Solid. Tests cover this layer.
+  - `state`: queries, actions and persisted signals built on Solid primitives.
+  - `ui`: components, with a CSS module beside each one. A component reaches the API client only through `state`.
+- Test `model` code with `bun test`, in a `*.test.ts` file beside the code. Run `mise run web:test`.
 - Use no type assertion, `any`, non-null assertion or `unknown` parameter. Type a value where it enters the app.
 - Prefer a generic helper to repeated code.
 - Write JSDoc only on `shared` exports whose behavior their signature does not show. Elsewhere, add a one-line comment only for a constraint the code cannot show.

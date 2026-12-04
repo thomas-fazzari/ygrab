@@ -5,7 +5,7 @@ import type { LogEvent } from "@/shared/api/events.ts";
 import type { LogEntry } from "@/shared/api/schemas.ts";
 import { formatDay } from "@/shared/clock.ts";
 
-const MAX_LINES = 1000;
+export const MAX_LINES = 1000;
 
 export interface LogLine extends LogEntry {
   readonly id: number;

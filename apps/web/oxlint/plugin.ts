@@ -1,5 +1,6 @@
 import { definePlugin } from "@oxlint/plugins";
 
+import { featureBoundaries } from "./rules/feature-boundaries.ts";
 import { noArrayFilterMap } from "./rules/no-array-filter-map.ts";
 import { noConditionalEmptyObjectSpread } from "./rules/no-conditional-empty-object-spread.ts";
 import { noModuleMocking } from "./rules/no-module-mocking.ts";
@@ -15,6 +16,7 @@ import { noUnsafeDictionaryType } from "./rules/no-unsafe-dictionary-type.ts";
 export default definePlugin({
   meta: { name: "ygrab" },
   rules: {
+    "feature-boundaries": featureBoundaries,
     "no-array-filter-map": noArrayFilterMap,
     "no-conditional-empty-object-spread": noConditionalEmptyObjectSpread,
     "no-module-mocking": noModuleMocking,
