@@ -3,9 +3,8 @@
 
 namespace YGrab.Domain;
 
-/// <param name="Duration">The duration, or null when the provider has none.</param>
-/// <param name="Plain">The lyrics without timestamps, or null.</param>
-/// <param name="Synced">The lyrics in LRC format, or null.</param>
+/// <param name="Plain">The lyrics without timestamps.</param>
+/// <param name="Synced">The lyrics in LRC format.</param>
 public sealed record LyricsCandidate(
     TimeSpan? Duration,
     bool Instrumental,
@@ -14,7 +13,7 @@ public sealed record LyricsCandidate(
 );
 
 /// <summary>
-/// The track is instrumental, so no lyrics is the right answer.
+/// The track is instrumental, so it has no lyrics.
 /// </summary>
 public sealed record InstrumentalTrack;
 
@@ -34,9 +33,9 @@ public readonly union LyricsPick(TrackLyrics, InstrumentalTrack, NoValidCandidat
 /// duration and it has lyrics or is instrumental.
 /// </para>
 /// <para>
-/// Synced lyrics are usable when no timestamp is after the end of the track. Otherwise the
-/// candidate gives its plain lyrics. The best candidate has usable synced lyrics, then the smallest
-/// duration gap.
+/// Synced lyrics are usable when their last timestamp is not after the end of the track.
+/// Otherwise the candidate gives its plain lyrics. The best candidate has usable synced lyrics,
+/// then the smallest duration gap.
 /// </para>
 /// </remarks>
 public static class LyricsMatch
@@ -96,7 +95,7 @@ public static class LyricsMatch
     private static bool EndsWithin(TimeSpan length, string lrc) =>
         !string.IsNullOrWhiteSpace(lrc) && LastTimestamp(lrc) <= length;
 
-    /// <returns>The latest timestamp of the last timestamped line, or <see cref="TimeSpan.MaxValue"/> when no line has one.</returns>
+    /// <returns>The last timestamp, or <see cref="TimeSpan.MaxValue"/> when no line has one.</returns>
     private static TimeSpan LastTimestamp(string lrc)
     {
         var last = TimeSpan.MaxValue;

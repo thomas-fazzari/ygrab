@@ -6,8 +6,7 @@ namespace YGrab.Domain;
 internal static class Doubling
 {
     /// <summary>
-    /// The delay that starts at <paramref name="initial"/>, doubles with each step and stops at
-    /// <paramref name="cap"/>.
+    /// Doubles <paramref name="initial"/> per step, up to <paramref name="cap"/>.
     /// </summary>
     internal static TimeSpan Delay(TimeSpan initial, TimeSpan cap, int steps)
     {

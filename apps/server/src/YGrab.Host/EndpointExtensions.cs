@@ -19,7 +19,6 @@ internal static class EndpointExtensions
 {
     internal const string API_PREFIX = "/api";
 
-    // We take small JSON bodies only
     internal const int MAX_REQUEST_BODY_BYTES = 64 * 1024;
     private const string INDEX_FILE = "index.html";
 
@@ -96,7 +95,6 @@ internal static class EndpointExtensions
         }
     }
 
-    // A hashed file never changes
     // The browser revalidates any other file, so a new build applies at once
     private static void SetCaching(StaticFileResponseContext context) =>
         context.Context.Response.Headers.CacheControl =

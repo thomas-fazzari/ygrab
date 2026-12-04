@@ -12,7 +12,7 @@ RUN mise trust && mise install --locked bun
 COPY apps/web/package.json apps/web/bun.lock apps/web/bunfig.toml apps/web/
 RUN mise exec -- bun install --frozen-lockfile --cwd apps/web
 COPY apps/web/ apps/web/
-# The release notes mark the release of this version as current
+# The web app marks this version as current in the release notes
 ARG VERSION=unreleased
 RUN VITE_VERSION="$VERSION" mise exec -- bun run --cwd apps/web build
 
@@ -46,8 +46,7 @@ RUN csnakes="$(sed -n 's/.*"CSnakes.Runtime" Version="\(.*\)".*/\1/p' Directory.
   && cp "$(mise which uv)" /opt/python/venv/bin/ \
   && VIRTUAL_ENV=/opt/python/venv /opt/python/venv/bin/uv pip install \
   --no-cache --compile-bytecode --requirements requirements.txt
-# Drops the build files, the tests and the debug symbols of Python
-# GNU strip breaks the x64 python executable and eu-strip skips the arm64 one
+# We use llvm-strip because GNU strip breaks the x64 python executable and eu-strip skips the arm64 one
 RUN rm -rf /opt/python/CSnakes/*/python/build /opt/python/CSnakes/*/python/install/lib/python*/test \
   && find /opt/python -name '*.a' -delete \
   && find /opt/python/CSnakes -type f -name '*.so*' -exec llvm-strip --strip-debug {} + \

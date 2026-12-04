@@ -23,12 +23,8 @@ public sealed record JobRelease
 
     public ImmutableArray<JobTrack> Tracks { get; }
 
-    /// <summary>
-    /// The first pending track.
-    /// </summary>
     public JobTrack? NextTrack => NextIndex() is var index and >= 0 ? Tracks[index] : null;
 
-    /// <returns>The release with every track pending.</returns>
     public static JobRelease Start(Release release)
     {
         ArgumentNullException.ThrowIfNull(release);
@@ -78,7 +74,6 @@ public sealed record JobRelease
     internal JobRelease Mark(int index, TrackState state, string? error) =>
         new(Release, Tracks.SetItem(index, Tracks[index] with { State = state, Error = error }));
 
-    /// <returns>The release with every missing, refused and gone track pending.</returns>
     /// <param name="gone">The video ids whose audio file is gone.</param>
     internal JobRelease Retry(IReadOnlySet<VideoId> gone) =>
         new(
@@ -98,7 +93,6 @@ public sealed record JobRelease
         );
 
     /// <param name="fraction">The part of the next track that is downloaded, from 0 to 1.</param>
-    /// <returns>The progress from 0 to 100.</returns>
     internal int PercentAt(double fraction)
     {
         if (Tracks.IsEmpty)

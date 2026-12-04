@@ -34,15 +34,14 @@ internal static class TelemetryExtensions
         /// </summary>
         /// <remarks>
         /// <para>
-        /// The standard <c>OTEL_*</c> variables configure the export, and
-        /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> turns it on.
+        /// The standard <c>OTEL_*</c> variables configure the export.
         /// </para>
         /// <para>
-        /// The traces hold the job steps and the calls that they make. The HTTP requests that the
-        /// server answers have no span, so the event streams and the health checks add none.
+        /// The traces hold the job steps and the calls that they make. The requests that the server
+        /// answers have no span.
         /// </para>
         /// <para>
-        /// The calls to Deezer and to the cover hosts carry no trace header.
+        /// No outgoing call carries a trace header.
         /// </para>
         /// </remarks>
         public IServiceCollection AddYGrabTelemetry(IConfiguration configuration)

@@ -20,9 +20,6 @@ namespace YGrab.Infrastructure.Output;
 /// <item><description>M4A holds MP4 atoms. <see cref="Track.ISRC"/> writes the atom <c>©isr</c>, which Picard and Navidrome ignore, so the ISRC goes to a <c>com.apple.iTunes</c> atom. ATL writes one value per atom, so M4A has no artist lists and a compilation is typed <c>compilation</c> only.</description></item>
 /// </list>
 /// <para>
-/// <c>ARTIST</c> and <c>ALBUMARTIST</c> hold the credit that <see cref="ReleaseNaming.Credit"/> builds, as Picard does.
-/// </para>
-/// <para>
 /// The lyrics go to <c>LYRICS</c> in Opus and to <c>©lyr</c> in M4A, as unsynchronized lyrics, so
 /// ATL keeps an LRC text as it is. A track without lyrics loses the field.
 /// </para>
@@ -88,7 +85,6 @@ internal static class TrackTagger
     ];
 
     /// <param name="details">What the provider knows about the release, or null for the tags of YouTube Music only.</param>
-    /// <param name="lyrics">The lyrics of the track, or null for none.</param>
     public static void Write(
         string path,
         Release release,

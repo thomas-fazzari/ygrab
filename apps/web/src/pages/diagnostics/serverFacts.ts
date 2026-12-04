@@ -10,7 +10,6 @@ export interface Fact {
   readonly value: string;
 }
 
-/** Facts of one card. */
 export type FactGroup = readonly Fact[];
 
 const UNKNOWN = "unknown";

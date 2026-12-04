@@ -14,9 +14,8 @@ namespace YGrab.Engine.Jobs;
 /// order.
 /// </para>
 /// <para>
-/// The store write of an async change runs after the lock, since no lock covers I/O. The write
-/// reads the job when it runs, so the store ends with the newest job whatever order the writes
-/// run in.
+/// The store write runs after the lock, since no lock covers I/O. It reads the job when it runs,
+/// so the store ends with the newest job.
 /// </para>
 /// </remarks>
 internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
@@ -27,10 +26,10 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
 
     public Job? Get(JobId id) => Volatile.Read(ref _jobs).GetValueOrDefault(id);
 
-    /// <returns>The newest other job that covers the request of the job, or null when the job forces its link.</returns>
+    /// <returns>The newest other job that covers the job, or null when the job forces its link.</returns>
     public Job? FindCover(Job job) => FindCover(job, other => other.Covers(job.Request));
 
-    /// <returns>The newest other job that covers the job once it resolves to the release, or null when the job forces its link.</returns>
+    /// <returns>The newest other job that covers the job resolved to the release, or null when the job forces its link.</returns>
     public Job? FindCover(Job job, Release release)
     {
         var resolved = job.Resolve(release);
@@ -49,7 +48,6 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
     /// <returns>A rank above every rank given or loaded so far.</returns>
     public double NextRank() => Interlocked.Increment(ref _lastRank);
 
-    /// <returns>The newest jobs first.</returns>
     public ImmutableArray<Job> List(int limit) =>
         [
             .. Volatile
@@ -76,11 +74,8 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
     }
 
     /// <summary>
-    /// Applies <paramref name="change"/> to the job and publishes the result when it differs.
+    /// Runs the change under the lock, so a registry read inside it sees no concurrent change.
     /// </summary>
-    /// <remarks>
-    /// The change runs under the lock, so a registry read inside it sees no concurrent change.
-    /// </remarks>
     /// <returns>The job after the change, or null when the job is gone.</returns>
     public Job? Update(JobId id, Func<Job, Job> change) => Apply(id, change).Job;
 
@@ -100,9 +95,6 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
         return updated;
     }
 
-    /// <summary>
-    /// Removes the job and publishes <see cref="JobRemoved"/>.
-    /// </summary>
     /// <returns>The removed job, or null when the job is gone.</returns>
     public Job? Remove(JobId id)
     {

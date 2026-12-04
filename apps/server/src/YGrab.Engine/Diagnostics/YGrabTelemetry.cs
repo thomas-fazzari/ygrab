@@ -5,15 +5,12 @@ using YGrab.Domain;
 
 namespace YGrab.Engine.Diagnostics;
 
-/// <summary>
-/// The name of the spans and the metrics of YGrab, and the source of its spans.
-/// </summary>
 public static class YGrabTelemetry
 {
     public const string NAME = "YGrab";
 
     /// <summary>
-    /// The <c>error.type</c> tag of the OpenTelemetry semantic conventions.
+    /// The tag name from the OpenTelemetry semantic conventions.
     /// </summary>
     public const string ERROR_TYPE_TAG = "error.type";
 

@@ -7,26 +7,15 @@ description: Use before you create a branch, write a commit message, title a pul
 
 ## Branches
 
-Branch from `master` by default.
-
-Name the branch after the type of its main commit and a short subject. `mise run check` must pass before the merge.
+Branch from `master` by default. Name the branch after the type of its main commit and a short subject.
 
 ## Stacked pull requests
 
-Split a change that has several reviewable steps into a stack with `gh stack`, such as a migration, then the handlers, then the endpoints. Each branch targets the branch below it and follows the rules of this skill.
-
-- `gh stack init` starts a stack on `master`.
-- `gh stack add <branch>` adds a branch on top of the stack.
-- `gh stack submit` pushes the branches and creates their pull requests.
-- `gh stack rebase` rebases the stack after a change to a lower branch.
-- `gh stack sync` syncs the local stack with the remote.
-- `gh stack merge` merges the stack.
+Split a change that has several reviewable steps into a stack with `gh stack`, such as a migration, then the handlers, then the endpoints. Each branch targets the branch below it. Run `gh stack --help` for the commands.
 
 ## Commits
 
-Commits follow Conventional Commits with a title only, within 50 characters. Put the description in the PR.
-
-Pick the first type that applies to the main change. Tests, docs or formatting that come with a change of code do not count:
+Put the description in the PR. Pick the first type that applies to the main change. Tests, docs or formatting that come with a change of code do not count:
 
 | Order | Question                                                  | Type       |
 | ----- | --------------------------------------------------------- | ---------- |

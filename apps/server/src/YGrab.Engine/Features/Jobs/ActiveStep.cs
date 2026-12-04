@@ -9,7 +9,7 @@ namespace YGrab.Engine.Jobs;
 /// The step that the job runner runs now, so that a removal can stop it.
 /// </summary>
 /// <remarks>
-/// There is no lock: an atomic swap replaces the step, which never changes after its start.
+/// There is no lock. An atomic swap replaces the step, which never changes after its start.
 /// </remarks>
 internal sealed class ActiveStep
 {

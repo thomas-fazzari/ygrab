@@ -8,8 +8,8 @@ namespace YGrab.Infrastructure.YtDlp;
 /// </summary>
 internal static class YtDlpProgress
 {
-    // The video has two streams: the video stream fills the part up to VideoStreamEnd, then the
-    // audio stream fills the part up to AudioStreamEnd and the merge takes the rest
+    // A video has two streams. The video stream fills the part up to VIDEO_STREAM_END, then the
+    // audio stream fills the part up to AUDIO_STREAM_END and the merge takes the rest
     internal const double VIDEO_STREAM_END = 0.90;
     internal const double AUDIO_STREAM_END = 0.95;
 

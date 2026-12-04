@@ -88,8 +88,8 @@ def album_of_track(
     """Find the album of a track and the audio video of that track.
 
     A music video has no album of its own, so the album comes from its audio counterpart.
-    YouTube Music sends the counterpart only to a client that is logged in, so without it
-    the album track is searched by title and main artist.
+    YouTube Music sends the counterpart only to a logged-in client, so this client searches
+    for the album track by title and main artist.
     """
     try:
         tracks = _client.get_watch_playlist(video_id, limit=1)["tracks"]
@@ -170,10 +170,7 @@ def album(
         "@Tracks",
     ],
 ]:
-    """Read an album.
-
-    With video_id, keeps only the track of that audio video.
-    """
+    """Read an album, keeping only the track of the audio video video_id when it is given."""
     try:
         found = _client.get_album(browse_id)
         available = _available_tracks(found)

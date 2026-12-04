@@ -52,7 +52,7 @@ const DOWNLOAD_AGAIN: JobAction = {
 const RETRY: JobAction = { verb: "retry", send: (job) => retryJob(job.id) };
 const REMOVE: JobAction = { verb: "remove", send: (job) => removeJob(job.id) };
 
-// A video job that already holds the sound replaces the failed job as well
+// The failed job goes once the audio download starts or already exists
 const FALL_BACK_TO_VIDEO: JobAction = {
   verb: "download the audio of",
   send: async (job) => {
@@ -80,7 +80,7 @@ const theCard: FocusTarget = (card) => card;
 const aNeighbour: FocusTarget = (card) =>
   card.nextElementSibling ?? card.previousElementSibling ?? document.querySelector("h1");
 
-// The target is picked before sending: the disabled button drops the focus and the card may leave
+// We pick the target before sending, since the disabled button drops the focus and the card may leave
 const focusTargetOf = (card: HTMLElement | null, focusTarget: FocusTarget) =>
   card?.contains(document.activeElement) === true ? focusTarget(card) : null;
 

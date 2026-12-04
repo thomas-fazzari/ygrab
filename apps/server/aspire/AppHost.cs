@@ -29,7 +29,6 @@ var host = builder
             service.Tmpfs = ["/tmp", "/home/app:uid=1654,gid=1654"];
             service.CapDrop = ["ALL"];
             service.SecurityOpt = ["no-new-privileges:true"];
-            // Only the reverse proxy on this machine can reach the port
             service.Ports = ["127.0.0.1:8080:8080"];
         }
     );

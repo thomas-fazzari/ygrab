@@ -8,7 +8,7 @@ namespace YGrab.Cli.Configuration;
 internal sealed record CliConfig(string? Url = null, string? Token = null);
 
 /// <summary>
-/// The config file in the home folder, which environment overrides.
+/// The config file in the home folder, overridden by environment variables.
 /// </summary>
 internal static class CliConfigStore
 {

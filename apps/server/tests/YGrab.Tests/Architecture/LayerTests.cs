@@ -12,7 +12,7 @@ using ArchModel = ArchUnitNET.Domain.Architecture;
 
 namespace YGrab.Tests.Architecture;
 
-// eng/BannedSymbols.<Layer>.txt enforces the namespaces, these rules cover the assemblies and what an analyzer cannot see
+// eng/BannedSymbols.<Layer>.txt enforces the namespaces. These rules cover the assemblies and what an analyzer cannot see
 public sealed class LayerTests
 {
     private const string DEEZER_NAMESPACE = "YGrab.Infrastructure.Deezer";

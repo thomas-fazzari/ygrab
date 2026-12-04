@@ -33,7 +33,7 @@ internal sealed partial class HttpCoverSource(
     /// </remarks>
     internal const int SIZE = 1200;
 
-    // A cover of Size pixels weighs a few hundred kb
+    // A cover of SIZE pixels weighs a few hundred kb
     internal const int MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 
     private const string GOOGLE_USER_CONTENT = ".googleusercontent.com";

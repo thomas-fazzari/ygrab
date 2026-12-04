@@ -3,9 +3,6 @@
 
 namespace YGrab.Tests.Fakes;
 
-/// <summary>
-/// A new directory under the temporary directory, deleted with its content on dispose.
-/// </summary>
 internal sealed class TempDirectory : IDisposable
 {
     public string FullName { get; } = Directory.CreateTempSubdirectory("ygrab-").FullName;

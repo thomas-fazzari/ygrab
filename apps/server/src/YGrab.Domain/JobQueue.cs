@@ -19,10 +19,10 @@ public static class JobQueue
     }
 
     /// <summary>
-    /// A target that runs means the top of the queue.
+    /// The rank that puts a queued job before a target job.
     /// </summary>
     /// <remarks>
-    /// The top is after the active job when that job ranks lower, and below every rank otherwise,
+    /// A target that runs means the top of the queue. The top is after the active job when that job ranks lower, and below every rank otherwise,
     /// so a retried job never ties with it.
     /// </remarks>
     /// <param name="jobs">Every job, finished ones included.</param>

@@ -6,17 +6,11 @@ using YGrab.Domain;
 namespace YGrab.Engine.Jobs;
 
 /// <summary>
-/// The current cooldown in memory.
+/// Each change is applied and published under one lock, so the changes keep their order.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Each change is applied and published under one lock, so the changes keep their order and each
-/// change starts from the newest cooldown.
-/// </para>
-/// <para>
-/// Memory changes before the store write, which runs after the lock since no lock covers I/O. The
-/// write ignores shutdown, so no call follows a rate limit.
-/// </para>
+/// The store write runs after the lock, since no lock covers I/O. It ignores shutdown, so no call
+/// follows a rate limit.
 /// </remarks>
 internal sealed class CooldownHolder(ChangeFeed feed, IJobStore store)
 {
@@ -29,7 +23,7 @@ internal sealed class CooldownHolder(ChangeFeed feed, IJobStore store)
     } = Cooldown.None;
 
     /// <summary>
-    /// Sets the stored cooldown at start and publishes it, without a store write.
+    /// Sets the cooldown without a store write.
     /// </summary>
     public void Load(Cooldown cooldown)
     {
@@ -40,9 +34,6 @@ internal sealed class CooldownHolder(ChangeFeed feed, IJobStore store)
         }
     }
 
-    /// <summary>
-    /// Applies <paramref name="change"/>, then publishes and stores the result when it differs.
-    /// </summary>
     public async ValueTask<(Cooldown Current, bool Changed)> UpdateAsync(
         Func<Cooldown, Cooldown> change
     )

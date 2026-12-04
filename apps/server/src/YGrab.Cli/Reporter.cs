@@ -7,9 +7,6 @@ using YGrab.Cli.Api;
 
 namespace YGrab.Cli;
 
-/// <summary>
-/// Writes the results to the standard output and the errors to the standard error.
-/// </summary>
 internal sealed class Reporter(IAnsiConsole output, IAnsiConsole error)
 {
     public IAnsiConsole Output => output;

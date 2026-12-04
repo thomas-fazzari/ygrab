@@ -12,14 +12,8 @@ public static class GetJobFile
 {
     public sealed record GetJobFileRequest(JobId Id) : IQuery<GetJobFileOutcome>;
 
-    /// <summary>
-    /// The job has no file yet.
-    /// </summary>
     public sealed record NotReady : Failure;
 
-    /// <summary>
-    /// The file of the job is deleted.
-    /// </summary>
     public sealed record Expired : Failure;
 
     public readonly union GetJobFileOutcome(JobFile, NotFound, NotReady, Expired);

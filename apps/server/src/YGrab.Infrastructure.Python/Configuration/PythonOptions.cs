@@ -15,9 +15,6 @@ public sealed class PythonOptions
 {
     public const string SECTION_NAME = "Python";
 
-    /// <summary>
-    /// The virtual environment that holds the packages of the Python modules.
-    /// </summary>
     [Required]
     public string VirtualEnvironment { get; set; } =
         Path.Combine(

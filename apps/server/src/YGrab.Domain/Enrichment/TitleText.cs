@@ -6,20 +6,17 @@ using System.Text;
 namespace YGrab.Domain;
 
 /// <summary>
-/// Folds the titles and the artist names of two catalogs to the same text, so that they compare equal.
+/// Folds titles and artist names of two catalogs to the same text, so they compare equal.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Normalize"/> keeps the version words of a title, such as live, mix or 5.1, so two
-/// recordings with different versions stay different. It removes:
+/// <see cref="Normalize"/> keeps the version words of a title (live, mix or 5.1 for example), so
+/// two recordings with different versions stay different. It removes:
 /// </para>
 /// <list type="bullet">
-/// <item><description>the credits in brackets, such as <c>(feat. A)</c>, <c>(ft. A)</c> and <c>(with A)</c></description></item>
+/// <item><description>the credits in brackets, such as <c>(feat. A)</c> and <c>(with A)</c></description></item>
 /// <item><description>the brackets and the dash suffixes that name an edition, such as <c>(Deluxe)</c> and <c>- Remastered 2011</c></description></item>
 /// </list>
-/// <para>
-/// <see cref="Plain"/> also removes the notes that a provider adds to a title, and a leading "the".
-/// </para>
 /// </remarks>
 public static class TitleText
 {
@@ -63,7 +60,7 @@ public static class TitleText
     }
 
     /// <summary>
-    /// The text that two credits or two titles share, whatever note a provider adds.
+    /// The normalized text without the notes that a provider adds and a leading "the".
     /// </summary>
     public static string Plain(string text)
     {

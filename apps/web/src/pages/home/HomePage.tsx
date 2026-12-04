@@ -126,7 +126,7 @@ interface JobSectionProps {
   readonly title: string;
   readonly count?: number;
   readonly aside?: JSX.Element;
-  /** Keeps the section without jobs, for a status in its aside. */
+  // Shows the section without jobs, for a status in its aside
   readonly pinned?: boolean;
   readonly jobs: readonly Job[];
   readonly card: (job: Job, movable: boolean) => JSX.Element;

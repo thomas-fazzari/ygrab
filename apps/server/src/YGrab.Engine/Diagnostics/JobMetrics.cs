@@ -41,7 +41,7 @@ internal sealed class JobMetrics
         1800,
     ];
 
-    // Each state reports a count, 0 included, so a state that empties drops to 0 in a chart
+    // Every state reports, so an emptied state drops to 0 in a chart
     private static readonly ImmutableArray<string> _states =
     [
         QUEUED_STATE,

@@ -6,7 +6,6 @@ local python = "apps/server/src/YGrab.Infrastructure.Python/Python"
 local oxfmt = "apps/web/node_modules/.bin/oxfmt --config apps/web/.oxfmtrc.json"
 local exportRequirements = "uv export --locked --no-dev --no-emit-project --no-header --project \(python)"
 
-// Steps of `hk check` and `hk fix`. `mise run fix` runs them on every file
 local linters = new Mapping<String, Step> {
   ["csharpier"] {
     glob = dotnet

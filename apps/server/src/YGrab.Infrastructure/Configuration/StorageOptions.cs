@@ -17,9 +17,6 @@ public sealed class StorageOptions
 {
     public const string SECTION_NAME = "Storage";
 
-    /// <summary>
-    /// Holds the database and the job folders.
-    /// </summary>
     [Required]
     public string DataDirectory { get; set; } =
         Path.Combine(
@@ -28,7 +25,7 @@ public sealed class StorageOptions
         );
 
     /// <summary>
-    /// One folder per job.
+    /// Holds one folder per job.
     /// </summary>
     public string JobsDirectory => Path.Combine(DataDirectory, "jobs");
 

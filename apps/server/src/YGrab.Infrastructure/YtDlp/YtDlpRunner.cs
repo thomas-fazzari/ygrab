@@ -13,8 +13,8 @@ namespace YGrab.Infrastructure.YtDlp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every yt-dlp call of YGrab goes through it, so the rate-limit arguments exist once. It adds
-/// them to the arguments of the caller.
+/// Every download goes through it, so the rate-limit arguments exist once. It adds them to the
+/// arguments of the caller.
 /// </para>
 /// <para>
 /// yt-dlp names the file after the video id in the work folder, and prints its path after the
@@ -22,12 +22,9 @@ namespace YGrab.Infrastructure.YtDlp;
 /// <see cref="DeleteWork"/>.
 /// </para>
 /// <para>
-/// It empties the work folder before the run. yt-dlp writes its cookie jar back when it exits, so
-/// it gets a copy of the cookies file in the work folder. The copy is deleted after each run, even
-/// one whose process does not start, since it holds a signed-in YouTube session.
-/// </para>
-/// <para>
-/// The process is killed when the run throws or the timeout ends.
+/// yt-dlp writes its cookie jar back on exit, so it gets a copy of the cookies file in the work
+/// folder. The copy holds a signed-in YouTube session, so every run deletes it, even one whose
+/// process does not start.
 /// </para>
 /// <para>
 /// A full disk throws an <see cref="IOException"/> and gives no failure, since a retry would
@@ -51,7 +48,7 @@ internal sealed partial class YtDlpRunner(
     private const string COOKIES_COPY_NAME = "cookies.txt";
     private const string DISK_FULL_MESSAGE = "No space left on device";
 
-    // The rate-limit arguments of yt-dlp: change them only for a reason that comes from YouTube
+    // The rate-limit arguments of yt-dlp. Change them only for a reason that comes from YouTube
     private const string SLEEP_REQUESTS_SECONDS = "1";
     private const string RETRIES = "10";
     private const string FRAGMENT_RETRIES = "10";
@@ -68,9 +65,7 @@ internal sealed partial class YtDlpRunner(
             description: "The page and API calls that yt-dlp retries or that YouTube rate-limits."
         );
 
-    /// <param name="work">The work folder of the job, where the arguments write.</param>
     /// <param name="arguments">The arguments that follow the common ones.</param>
-    /// <param name="onLine">Receives each line of the standard output.</param>
     /// <returns>Null when yt-dlp exits with 0, otherwise the classified failure.</returns>
     public async ValueTask<RemoteFailure?> RunAsync(
         string work,

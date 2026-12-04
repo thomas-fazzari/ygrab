@@ -18,18 +18,17 @@ public readonly union MatchResult(ReleaseDetails, Mismatch);
 /// A candidate is the same product when all of these hold:
 /// </para>
 /// <list type="number">
-/// <item><description>It has the same main artist, whatever a leading "the".</description></item>
-/// <item><description>It has the same title once the edition notes are stripped.</description></item>
-/// <item><description>It has as many tracks as the release.</description></item>
-/// <item><description>Each available track of the release has the same title and the same explicit flag as the candidate track at its position, and a duration within <see cref="DurationTolerance"/>.</description></item>
+/// <item><description>The main artist is the same, ignoring a leading "the".</description></item>
+/// <item><description>The title is the same once the edition notes are stripped.</description></item>
+/// <item><description>The track count is the same.</description></item>
+/// <item><description>Each available track has the same title and explicit flag as the candidate track at its number, and a duration within <see cref="DurationTolerance"/>.</description></item>
 /// </list>
 /// <para>
 /// Both catalogs number the tracks in flat order across the discs. A track without a duration on
 /// either side fails, since nothing confirms it.
 /// </para>
 /// <para>
-/// A match fills only the disc and ISRC data of each track. The provider data about the whole
-/// release is not in a <see cref="CandidateRelease"/>, so the caller adds it.
+/// A match fills only the disc and ISRC data of each track. The caller adds the rest.
 /// </para>
 /// </remarks>
 public static class EnrichmentMatch
@@ -39,7 +38,6 @@ public static class EnrichmentMatch
     /// <summary>
     /// Compares the artist, the title and the track count, without looking at the tracks.
     /// </summary>
-    /// <returns>The mismatch, or null when the candidate can still be the same product.</returns>
     public static Mismatch? CompareAlbum(Release release, CandidateRelease candidate)
     {
         ArgumentNullException.ThrowIfNull(release);

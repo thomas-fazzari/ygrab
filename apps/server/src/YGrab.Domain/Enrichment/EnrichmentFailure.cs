@@ -11,12 +11,9 @@ public enum EnrichmentFailure
     NoMatch = 0,
 
     /// <summary>
-    /// The provider did not answer (e.g. network error or time limit).
+    /// The provider did not answer, for example after a network error or a timeout.
     /// </summary>
     Unreachable = 1,
 
-    /// <summary>
-    /// The provider answered with an error.
-    /// </summary>
     ProviderError = 2,
 }

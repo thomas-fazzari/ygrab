@@ -1,6 +1,5 @@
 FROM mcr.microsoft.com/devcontainers/base:3-ubuntu26.04
 
-# mise installs the tools
 RUN install --directory --mode 755 /etc/apt/keyrings \
   && curl --fail --silent --show-error --location https://mise.jdx.dev/gpg-key.pub \
   | gpg --dearmor --output /etc/apt/keyrings/mise-archive-keyring.gpg \

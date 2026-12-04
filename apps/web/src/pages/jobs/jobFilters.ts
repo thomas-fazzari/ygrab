@@ -46,7 +46,6 @@ const searchTextOf = (job: Job) =>
 const byNewest = (first: Job, second: Job) =>
   Date.parse(second.createdAt) - Date.parse(first.createdAt) || first.id.localeCompare(second.id);
 
-/** Returns the jobs that pass the filters, newest first. */
 export function filterJobs(jobs: readonly Job[], filters: JobFilters) {
   const needle = filters.query.trim().toLowerCase();
   const states = new Set(filters.states);

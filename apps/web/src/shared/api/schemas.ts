@@ -144,7 +144,7 @@ export const ProblemSchema = v.object({
 });
 export type Problem = v.InferOutput<typeof ProblemSchema>;
 
-/** Parses JSON text with `schema` and throws a `ValiError` when the text does not match. */
+/** Throws a `ValiError` when the JSON text does not match `schema`. */
 export function parseJsonWith<TSchema extends v.GenericSchema>(
   schema: TSchema,
   text: string,

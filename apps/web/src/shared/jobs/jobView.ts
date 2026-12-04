@@ -22,7 +22,6 @@ export interface Original {
   readonly anchor: string | null;
 }
 
-/** What a card needs to know about the other jobs. */
 export interface CardContext {
   /** The number of queued jobs that run before this one. */
   readonly ahead: number;

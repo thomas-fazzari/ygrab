@@ -21,9 +21,6 @@ namespace YGrab.Engine.Jobs;
 /// A failed job keeps its state and loses its folder.
 /// </para>
 /// <para>
-/// A job that cannot be swept is logged and the sweep goes on with the others.
-/// </para>
-/// <para>
 /// The sweep reads each job again right before it acts on it, since a retry can have queued it.
 /// </para>
 /// </remarks>

@@ -1,4 +1,3 @@
-// Reads TypeScript annotations from the syntax tree.
 // The rules see one file and no type checker, so they judge only what a declaration spells out.
 
 import type { ESTree, SourceCode } from "@oxlint/plugins";

@@ -47,7 +47,7 @@ The server only speaks plain HTTP. To expose it to the internet, run a reverse p
 
 ## Configuration
 
-Every setting and its default is in [`ygrab.example.yaml`](ygrab.example.yaml). Override a setting as an environment variable in `compose.yaml`, with `__` between section and key, such as `Jobs__RetentionDays: 14`. You can also put your overrides in a `ygrab.yaml` mounted at `/app/ygrab.yaml`. Don't set `Urls`: the image already sets the port.
+Every setting and its default is in [`ygrab.example.yaml`](ygrab.example.yaml). Override a setting as an environment variable in `compose.yaml`, with `__` between section and key, such as `Jobs__RetentionDays: 14`. You can also put your overrides in a `ygrab.yaml` mounted at `/app/ygrab.yaml`. Don't set `Urls`. The image already sets the port.
 
 If YouTube asks you to sign in, export the cookies of a logged-in browser to `cookies.txt`, copy the file into the volume with `docker compose cp cookies.txt ygrab:/data/cookies.txt`, and set `YtDlp__CookiesFile: /data/cookies.txt`.
 
@@ -85,7 +85,7 @@ ygrab add --wait 'https://music.youtube.com/playlist?list=...'
 
 ## Development
 
-Start with [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`apps/server/aspire`](apps/server/aspire), with the traces, metrics and logs in its dashboard. `mise run publish:compose` generates the Compose bundle in `apps/server/aspire-output`.
+Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`AGENTS.md`](AGENTS.md). The tooling runs on [mise](https://mise.jdx.dev): `mise install` sets up the tools, `mise run dev` starts the server and the web app, and `mise run check` runs all checks. `mise run dev:aspire` starts both through the Aspire AppHost in [`apps/server/aspire`](apps/server/aspire), with the traces, metrics and logs in its dashboard. `mise run publish:compose` generates the Compose bundle in `apps/server/aspire-output`.
 
 ## License
 

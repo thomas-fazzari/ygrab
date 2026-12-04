@@ -58,9 +58,6 @@ public closed record MusicLink
         BrowseId.Create(id) is BrowseId browseId ? new AlbumLink(browseId) : null;
 }
 
-/// <summary>
-/// A YouTube Music album page.
-/// </summary>
 public sealed record AlbumLink(BrowseId BrowseId) : MusicLink;
 
 /// <summary>

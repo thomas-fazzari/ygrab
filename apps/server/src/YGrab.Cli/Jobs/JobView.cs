@@ -33,10 +33,6 @@ internal static class JobView
         return string.Join(' ', parts);
     }
 
-    /// <summary>
-    /// Says how a finished job ended.
-    /// </summary>
-    /// <returns>The exit code of the job.</returns>
     public static int Conclude(Reporter reporter, JobDto job)
     {
         var id = JobIds.Short(job.Id);

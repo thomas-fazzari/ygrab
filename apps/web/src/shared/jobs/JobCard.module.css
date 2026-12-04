@@ -196,7 +196,7 @@
     overscroll-behavior: contain;
   }
 
-  /* Fold clips anything outside the list */
+  /* The fold clips an outline outside the list */
   .tracks:focus-visible {
     outline-offset: -2px;
   }

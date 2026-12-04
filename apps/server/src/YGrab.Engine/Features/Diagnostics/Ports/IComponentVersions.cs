@@ -4,7 +4,7 @@
 namespace YGrab.Engine.Diagnostics;
 
 /// <summary>
-/// Reads the versions of the programs or packages that one adapter runs.
+/// Reads the versions of what one adapter runs.
 /// </summary>
 public interface IComponentVersions
 {

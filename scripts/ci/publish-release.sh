@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Publishes the GitHub release of a tag with the CLI binaries of artifacts/release, the Compose bundle and their checksums.
-# The notes come from git-cliff, followed by the image of the release
+# Publishes the GitHub release of a tag with the CLI binaries, the Compose bundle and their checksums.
+# The notes come from git-cliff, followed by the image
 set -euo pipefail
 
 tag="$1"

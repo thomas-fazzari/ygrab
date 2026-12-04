@@ -9,8 +9,8 @@ using YGrab.Contracts.Jobs;
 namespace YGrab.Cli.Jobs;
 
 /// <summary>
-/// The CLI shows the last hex characters of an id, since the first ones of a UUIDv7 are a
-/// timestamp that jobs added together share.
+/// Short ids use the last hex characters, since the first ones of a UUIDv7 are a timestamp that
+/// jobs added together share.
 /// </summary>
 internal static class JobIds
 {

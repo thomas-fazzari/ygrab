@@ -9,14 +9,7 @@ namespace YGrab.Domain;
 /// A YouTube link to one video.
 /// </summary>
 /// <remarks>
-/// <para>
-/// On the YouTube hosts, it accepts <see cref="WATCH_PATH"/> with the id in
-/// <see cref="VIDEO_PARAMETER"/>, and <see cref="SHORTS_PATH"/> or <see cref="LIVE_PATH"/> followed
-/// by the id. On <see cref="YouTubeHosts.SHORT_HOST"/>, the path is the id.
-/// </para>
-/// <para>
-/// Any other link is refused, such as a channel, a playlist or an album.
-/// </para>
+/// A channel, a playlist or an album link is refused.
 /// </remarks>
 public static class VideoLink
 {
