@@ -4,7 +4,7 @@
 
 - Tooling: bun, Vite, oxlint (type-aware, see rules in `oxlint/`), oxfmt, stylelint, knip and tsrs. Run `mise run web:check` before you report work as done. `mise run fix` formats.
 - Pin exact versions in `package.json`. Commit `bun.lock`.
-- Check an API name in `node_modules/solid-js/CHEATSHEET.md` and the installed typings. Solid 2 differs from Solid 1 and from React.
+- Solid 2 differs from Solid 1 and from React. Read `node_modules/solid-js/skills/solid-2.0/SKILL.md` before you write reactive code. Check an API name in `node_modules/solid-js/CHEATSHEET.md` and the installed typings.
 - Derive values with memos. Do not copy state into signals.
 - Load async data through a memo, a projection or a derived store, and render it under `<Loading>`. Use `isPending` for an update in flight. There is no `createResource`.
 - Use `createEffect(compute, apply)` only to synchronize with an external system, such as the DOM or a timer.
