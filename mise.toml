@@ -11,11 +11,11 @@ DO_NOT_TRACK = "1"
 
 [tools]
 aspire = "17.0.0"
-bun = "1.4.4"
+bun = "1.4.5"
 "dotnet:csharpier" = "1.4.1"
 deno = "2.9.8"
 git-cliff = "2.14.2"
-hk = "2.12.0"
+hk = "2.14.0"
 jq = "1.8.2"
 ruff = "0.17.5"
 rumdl = "0.3.3"
