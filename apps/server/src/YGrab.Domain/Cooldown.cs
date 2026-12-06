@@ -59,5 +59,5 @@ public sealed record Cooldown
 
     public Cooldown Clear() => Strikes == 0 ? this : None;
 
-    public Cooldown End() => Until is null ? this : this with { Until = null };
+    public Cooldown End() => this with { Until = null };
 }

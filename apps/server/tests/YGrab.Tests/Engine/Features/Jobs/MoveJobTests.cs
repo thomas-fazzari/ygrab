@@ -54,6 +54,21 @@ public sealed class MoveJobTests
         rig.Jobs.Queued().Select(job => job.Id).Should().Equal(second.Id, failed.Id, first.Id);
     }
 
+    [Fact]
+    public async Task A_move_before_a_job_in_the_middle_ranks_between_its_neighbours()
+    {
+        var release = Samples.Release(2);
+        var rig = new JobRig(release);
+        var first = Samples.Queued(Samples.AlbumLink());
+        var second = Samples.Queued(Samples.AlbumLink());
+        var third = Samples.Queued(Samples.AlbumLink());
+        rig.Jobs.Load([first, second, third]);
+
+        await MoveAsync(rig, third.Id, new MoveJob.Destination.Before(second.Id));
+
+        rig.Jobs.Queued().Select(job => job.Id).Should().Equal(first.Id, third.Id, second.Id);
+    }
+
     private static ValueTask<MoveJob.MoveJobOutcome> MoveAsync(
         JobRig rig,
         JobId id,

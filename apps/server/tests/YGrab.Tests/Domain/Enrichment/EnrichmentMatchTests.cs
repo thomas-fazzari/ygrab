@@ -167,12 +167,15 @@ public sealed class EnrichmentMatchTests
     }
 
     [Fact]
-    public void A_candidate_with_another_track_count_is_rejected()
+    public void A_candidate_with_another_track_count_or_a_track_list_of_another_length_is_rejected()
     {
         var release = ReleaseOf("Album", "Artist", 2, YtmTrack(1, "One"));
+        var single = ReleaseOf("Album", "Artist", 1, YtmTrack(1, "One"));
         var candidate = CandidateOf("Album", "Artist", Offered("One"));
+        var longer = new CandidateRelease("Album", "Artist", 1, [Offered("One"), Offered("Two")]);
 
         EnrichmentMatch.Match(release, candidate).Value.Should().BeOfType<Mismatch>();
+        EnrichmentMatch.Match(single, longer).Value.Should().BeOfType<Mismatch>();
     }
 
     private static Release ReleaseOf(
