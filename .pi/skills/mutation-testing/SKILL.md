@@ -1,6 +1,6 @@
 ---
 name: mutation-testing
-description: Load before you run Stryker.NET (mise run test:mutation, dotnet-stryker), read its report, or add a test, a deletion or a Stryker comment because of a surviving mutant.
+description: Load before you run Stryker.NET (mise run test:mutation, dotnet-stryker), read its report, or add a test or a deletion because of a surviving mutant.
 ---
 
 # Mutation testing
@@ -11,7 +11,7 @@ Stryker.NET mutates every project of `apps/server/YGrab.slnx` and runs `YGrab.Te
 
 - A run is CPU heavy. Ask the user before starting one.
 - `mise run test:mutation` mutates the whole solution with 8 workers.
-- `mise run test:mutation --since:master` tests only the mutants in code changed since `master`. Use it for a change. A full run is occasional, and its equivalent mutants in old code are known noise.
+- `mise run test:mutation --since:master` tests only the mutants in code changed since `master`. Use it for a change. Run the whole solution only now and then, and expect equivalent mutants in old code.
 - `mise run test:mutation --mutate "**/YGrab.Domain/Cooldown.cs"` scopes the run to a file or a folder. The glob matches the path from the project folder name.
 - The task writes `artifacts/mutation/reports/mutation-report.{html,json}`. Add `--log-to-file` to get the logs in `artifacts/mutation/logs`.
 - Never build the solution during a run. Stryker uses the same `bin` folders.
@@ -41,9 +41,12 @@ Read the mutated line and classify the survivor before you write anything:
 2. Code that does nothing: removing the statement or forcing the condition changes nothing, because the code is dead or repeats another check. Delete the code instead of testing it.
 3. Equivalent mutant: the mutant cannot change behavior (`count > 0` against `count >= 0` when `count` is never 0, a `_logger.IsEnabled` guard, a capacity hint). Leave it. Never add a `// Stryker disable` comment or a line range to `mutate`.
 
-Before you call a mutant equivalent, check whether the code it mutates is needed. An equivalent mutant often points to code that can go or get simpler, and then the mutant goes with it.
+Before you call a mutant equivalent, check whether the code it mutates is needed. An equivalent mutant often points to code you can delete or simplify, which removes the mutant.
 
-A survivor that only changes a log or error message is equivalent, because tests never assert wording. Leave it. A removed `ArgumentNullException.ThrowIfNull` call survives when no test passes null. Leave it too.
+Leave these survivors too:
+
+- A changed log or error message. Tests never assert wording.
+- A removed argument guard (`ThrowIfNull`, `ThrowIfNegative`, `ThrowIfNotFinite`). No test passes an invalid argument.
 
 Several survivors on one line usually share one cause. Fix the cause once.
 
