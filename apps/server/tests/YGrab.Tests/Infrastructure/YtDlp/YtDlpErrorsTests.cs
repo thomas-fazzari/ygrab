@@ -35,6 +35,8 @@ public sealed class YtDlpErrorsTests
     [Theory]
     [InlineData("[youtube] abc: Private video. Sign in", "Private video. Sign in")]
     [InlineData("HTTP Error 429: Too Many Requests", "HTTP Error 429: Too Many Requests")]
+    [InlineData("Format [best] unavailable: retry", "Format [best] unavailable: retry")]
+    [InlineData("[youtube] Video unavailable", "[youtube] Video unavailable")]
     public void The_reason_drops_the_extractor_and_the_video_id(string line, string reason) =>
         YtDlpErrors.Classify(line).Reason.Should().Be(reason);
 

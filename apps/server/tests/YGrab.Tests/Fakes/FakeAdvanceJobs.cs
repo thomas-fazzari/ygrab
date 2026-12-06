@@ -7,9 +7,9 @@ using YGrab.Engine.Jobs;
 namespace YGrab.Tests.Fakes;
 
 /// <summary>
-/// Answers the first call with a given outcome and every later call with <see cref="AdvanceJobs.Idle"/>.
+/// Answers the first call with a given step and every later call with <see cref="AdvanceJobs.Idle"/>.
 /// </summary>
-internal sealed class FakeAdvanceJobs(TimeProvider time, AdvanceJobs.AdvanceJobsOutcome first)
+internal sealed class FakeAdvanceJobs(TimeProvider time, Func<AdvanceJobs.AdvanceJobsOutcome> first)
     : IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.AdvanceJobsOutcome>
 {
     private int _calls;
@@ -24,7 +24,7 @@ internal sealed class FakeAdvanceJobs(TimeProvider time, AdvanceJobs.AdvanceJobs
     {
         var call = Interlocked.Increment(ref _calls);
         if (call == 1)
-            return ValueTask.FromResult(first);
+            return ValueTask.FromResult(first());
 
         SecondCall.TrySetResult(time.GetUtcNow());
         return ValueTask.FromResult<AdvanceJobs.AdvanceJobsOutcome>(new AdvanceJobs.Idle());

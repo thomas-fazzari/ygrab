@@ -16,22 +16,76 @@ public sealed class JobRunsTests
     [Fact(Timeout = 5_000)]
     public async Task A_ring_ends_the_wait_for_a_retry_once_the_pause_is_over()
     {
-        var cancellation = TestContext.Current.CancellationToken;
-        var time = new TimerWatchingTimeProvider(TestTime.Start);
+        var time = new TimerWatchingTimeProvider(TestTime.Start, watchedDueTime: _pause);
         var signal = new JobSignal();
-        var advance = new FakeAdvanceJobs(
-            time,
+        var advance = new FakeAdvanceJobs(time, () =>
             new AdvanceJobs.WaitUntil(TestTime.Start + _retry, NotBefore: TestTime.Start + _pause)
         );
-        using var runs = new JobRuns(advance, signal, time, NullLogger<JobRuns>.Instance);
         signal.Ring();
+
+        var woken = await RunUntilSecondStepAsync(
+            advance,
+            signal,
+            time,
+            _pause,
+            TestContext.Current.CancellationToken
+        );
+
+        woken.Should().Be(TestTime.Start + _pause);
+    }
+
+    [Fact(Timeout = 5_000)]
+    public async Task Without_a_ring_the_wait_lasts_until_the_retry()
+    {
+        var time = new TimerWatchingTimeProvider(TestTime.Start, watchedDueTime: _retry);
+        var advance = new FakeAdvanceJobs(time, () =>
+            new AdvanceJobs.WaitUntil(TestTime.Start + _retry, NotBefore: TestTime.Start)
+        );
+
+        var woken = await RunUntilSecondStepAsync(
+            advance,
+            new JobSignal(),
+            time,
+            _retry,
+            TestContext.Current.CancellationToken
+        );
+
+        woken.Should().Be(TestTime.Start + _retry);
+    }
+
+    [Fact(Timeout = 5_000)]
+    public async Task A_failed_step_runs_again_after_the_failure_delay()
+    {
+        var time = new TimerWatchingTimeProvider(TestTime.Start);
+        var advance = new FakeAdvanceJobs(time, () => throw new InvalidOperationException());
+
+        var woken = await RunUntilSecondStepAsync(
+            advance,
+            new JobSignal(),
+            time,
+            JobRuns.FailureDelay,
+            TestContext.Current.CancellationToken
+        );
+
+        woken.Should().Be(TestTime.Start + JobRuns.FailureDelay);
+    }
+
+    private static async Task<DateTimeOffset> RunUntilSecondStepAsync(
+        FakeAdvanceJobs advance,
+        JobSignal signal,
+        TimerWatchingTimeProvider time,
+        TimeSpan advanceBy,
+        CancellationToken cancellation
+    )
+    {
+        using var runs = new JobRuns(advance, signal, time, NullLogger<JobRuns>.Instance);
         await runs.StartAsync(cancellation);
         await time.FirstTimer.Task.WaitAsync(cancellation);
 
-        time.Advance(_pause);
+        time.Advance(advanceBy);
         var woken = await advance.SecondCall.Task.WaitAsync(cancellation);
 
-        woken.Should().Be(TestTime.Start + _pause);
         await runs.StopAsync(cancellation);
+        return woken;
     }
 }
