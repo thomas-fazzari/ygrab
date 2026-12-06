@@ -21,6 +21,9 @@ public sealed class JobRegistryTests
         rig.Jobs.Load([oldest, first, second]);
 
         empty.Should().BeEmpty();
-        rig.Jobs.List(2).Select(job => job.Id).Should().Equal(second.Id, first.Id);
+        rig.Jobs.List(2)
+            .Select(job => job.Id)
+            .Should()
+            .Equal(new[] { first.Id, second.Id }.OrderDescending());
     }
 }
