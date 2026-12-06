@@ -386,32 +386,30 @@ internal static class JobRowMapper
             json,
             StoredJson.Default.ImmutableArrayTrackDocument
         );
-        return documents.IsDefault
-            ? throw new InvalidOperationException("A job row has null tracks.")
-            :
-            [
-                .. documents.Select(document => new JobTrack(
-                    new ReleaseTrack(
-                        VideoId.Create(document.VideoId).GetStoredValue(),
-                        document.Title,
-                        document.Artists,
-                        document.Number,
-                        Durations.FromSeconds(document.Seconds),
-                        document.Explicit
+        return
+        [
+            .. documents.Select(document => new JobTrack(
+                new ReleaseTrack(
+                    VideoId.Create(document.VideoId).GetStoredValue(),
+                    document.Title,
+                    document.Artists,
+                    document.Number,
+                    Durations.FromSeconds(document.Seconds),
+                    document.Explicit
+                ),
+                document.State switch
+                {
+                    PENDING_STATE => TrackState.Pending,
+                    DONE_STATE => TrackState.Done,
+                    MISSING_STATE => TrackState.Missing,
+                    REFUSED_STATE => TrackState.Refused,
+                    _ => throw new InvalidOperationException(
+                        $"A stored track has the state {document.State}."
                     ),
-                    document.State switch
-                    {
-                        PENDING_STATE => TrackState.Pending,
-                        DONE_STATE => TrackState.Done,
-                        MISSING_STATE => TrackState.Missing,
-                        REFUSED_STATE => TrackState.Refused,
-                        _ => throw new InvalidOperationException(
-                            $"A stored track has the state {document.State}."
-                        ),
-                    },
-                    document.Error
-                )),
-            ];
+                },
+                document.Error
+            )),
+        ];
     }
 
     private static T Required<T>(T? value, string column)

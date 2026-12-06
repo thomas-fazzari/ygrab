@@ -43,6 +43,7 @@ public sealed class SqliteJobStoreTests : IAsyncLifetime
         var jobs = new[]
         {
             Samples.Queued(Samples.AlbumLink()),
+            Samples.Queued(Samples.AlbumLink(), force: true),
             Samples.Queued(Samples.TrackLink("abc")),
             Samples.Queued(new AlbumPlaylistLink(PlaylistId.Create("OLAK5uy_x").ShouldSucceed())),
             Samples.Queued(Samples.AlbumLink()).Resume(_now),
@@ -97,6 +98,7 @@ public sealed class SqliteJobStoreTests : IAsyncLifetime
         var saved = jobs.OrderBy(job => job.Id).ToList();
         loaded.Select(job => job.State).Should().Equal(saved.Select(job => job.State));
         loaded.Select(job => job.Percent).Should().Equal(saved.Select(job => job.Percent));
+        loaded.Select(job => job.Force).Should().Equal(saved.Select(job => job.Force));
         loaded
             .Select(JobRowMapper.ToRow)
             .Should()
