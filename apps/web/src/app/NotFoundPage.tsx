@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router.tsx";
 import { HOME_ROUTE } from "@/shared/session.ts";
-import { PageTitle } from "@/shared/ui/PageTitle.tsx";
+import { PageTitle } from "@/shared/ui/PageTitle/PageTitle.tsx";
 import styles from "./NotFoundPage.module.css";
 
 export function NotFoundPage() {

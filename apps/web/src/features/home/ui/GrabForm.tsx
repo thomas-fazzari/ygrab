@@ -11,16 +11,16 @@ import type { JobMode, VideoQuality } from "@/shared/api/schemas.ts";
 import { isYouTubeMusicLink } from "@/shared/jobs/jobNames.ts";
 import { MODE_LABELS, QUALITY_LABELS } from "@/shared/jobs/jobView.ts";
 import { notifyError } from "@/shared/notifications.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { ChoiceChips, ChoiceSelect } from "@/shared/ui/Choices.tsx";
-import { Field } from "@/shared/ui/Field.tsx";
-import { IconButton } from "@/shared/ui/IconControl.tsx";
-import { IconSwap } from "@/shared/ui/IconSwap.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { ChoiceChips, ChoiceSelect } from "@/shared/ui/Choices/Choices.tsx";
+import { Field } from "@/shared/ui/Field/Field.tsx";
+import { IconButton } from "@/shared/ui/IconControl/IconControl.tsx";
+import { IconSwap } from "@/shared/ui/IconSwap/IconSwap.tsx";
 import styles from "./GrabForm.module.css";
 
 // A paste in one of these stays there
 const PASTE_TARGETS =
-  "input:not([type=radio], [type=checkbox], [type=button], [type=submit]), textarea, [contenteditable]:not([contenteditable=false]), dialog";
+  "input:not([type=radio], [type=checkbox], [type=button], [type=submit]), textarea, [contenteditable]:not([contenteditable=false]), [role=alertdialog], [role=dialog], [role=listbox]";
 
 const PLACEHOLDERS: Readonly<Record<JobMode, string>> = {
   audio: "paste a YouTube Music link",
@@ -127,22 +127,20 @@ interface LinkFieldProps {
 
 function LinkField(props: LinkFieldProps) {
   return (
-    <Field>
-      <LinkIcon />
-      <input
-        type="text"
-        inputmode="url"
-        autocomplete="off"
-        ref={props.ref}
-        aria-label="Link"
-        placeholder={PLACEHOLDERS[props.mode]}
-        autofocus
-        value={props.link}
-        onInput={(event) => {
-          props.onInput(event.currentTarget.value);
-        }}
-      />
-      <IconButton type="submit" label="Download" main disabled={props.sending}>
+    <Field
+      label="Link"
+      icon={<LinkIcon />}
+      inputmode="url"
+      autocomplete="off"
+      ref={props.ref}
+      placeholder={PLACEHOLDERS[props.mode]}
+      autofocus
+      value={props.link}
+      onChange={(value) => {
+        props.onInput(value);
+      }}
+    >
+      <IconButton type="submit" label="Download" main tooltipAbove disabled={props.sending}>
         <IconSwap
           swapped={props.sending}
           icon={<ArrowIcon />}

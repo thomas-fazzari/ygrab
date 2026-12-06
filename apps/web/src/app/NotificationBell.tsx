@@ -1,5 +1,5 @@
-import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
-import { Popover, PopoverButton, PopoverOverlay, PopoverPanel } from "terracotta/popover";
+import { Popover } from "@kobalte/core/popover";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { match } from "ts-pattern";
 import BellIcon from "~icons/solar/bell-linear";
 import CheckIcon from "~icons/solar/check-circle-linear";
@@ -19,13 +19,12 @@ import {
   notifications,
 } from "@/shared/notifications.ts";
 import type { NotificationItem, NotificationKind } from "@/shared/notifications.ts";
-import { Link } from "@/shared/router.tsx";
+import { Link, revealFragment } from "@/shared/router.tsx";
 import { JOBS_ROUTE } from "@/shared/session.ts";
-import { Badge } from "@/shared/ui/Badge.tsx";
-import { Button } from "@/shared/ui/Button.tsx";
-import { createDisclosure } from "@/shared/ui/disclosure.ts";
-import { IconButton } from "@/shared/ui/IconControl.tsx";
-import controlStyles from "@/shared/ui/IconControl.module.css";
+import { Badge } from "@/shared/ui/Badge/Badge.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { IconButton } from "@/shared/ui/IconControl/IconControl.tsx";
+import controlStyles from "@/shared/ui/IconControl/IconControl.module.css";
 import styles from "./NotificationBell.module.css";
 
 const MAX_COUNT = 9;
@@ -38,22 +37,33 @@ const unreadIds = () => new Set(notifications().flatMap((item) => (item.read ? [
 
 // The bell is inactive without notifications, so the panel closes with the last one
 function createPanel() {
-  const disclosure = createDisclosure();
+  const [isOpen, setOpen] = createSignal(false);
   const [fresh, setFresh] = createSignal<ReadonlySet<string>>(new Set());
+  let followed = false;
   const close = () => {
-    disclosure.onChange(false);
+    setOpen(false);
   };
   return {
-    ref: disclosure.ref,
-    isOpen: disclosure.isOpen,
+    isOpen,
     fresh,
     close,
+    follow: () => {
+      followed = true;
+      close();
+    },
+    // Kobalte focuses the bell after this handler, so the reveal of the target waits a frame
+    restoreFocus: () => {
+      if (followed) {
+        followed = false;
+        requestAnimationFrame(revealFragment);
+      }
+    },
     change: (open: boolean) => {
       if (open) {
         setFresh(unreadIds());
         markAllRead();
       }
-      disclosure.onChange(open && !isEmpty());
+      setOpen(open && !isEmpty());
     },
     clear: () => {
       clearNotifications();
@@ -70,42 +80,47 @@ function createPanel() {
 }
 
 export function NotificationBell() {
-  const anchor = { "--anchor": `--bell-${createUniqueId()}` };
   const panel = createPanel();
   const unread = createMemo(() => notifications().filter((item) => !item.read));
 
   return (
-    <Popover ref={panel.ref} class={styles.bell} isOpen={panel.isOpen()} onChange={panel.change}>
-      <BellButton anchor={anchor} unread={unread()} empty={isEmpty()} />
-      <Show when={panel.isOpen()}>
-        <PopoverOverlay class={styles.scrim} />
-      </Show>
-      <PopoverPanel class={styles.panel} style={anchor}>
-        <h2 class={styles.heading}>Notifications</h2>
-        <Show when={panel.fresh().size > 0}>
-          <span class={styles.new}>{panel.fresh().size} new</span>
-        </Show>
-        <NotificationList
-          items={notifications()}
-          fresh={panel.fresh()}
-          onFollow={panel.close}
-          onDismiss={panel.dismiss}
-        />
-        <div class={styles.actions}>
-          <Button quiet onClick={panel.clear}>
-            Clear all
-          </Button>
-        </div>
-      </PopoverPanel>
-      <p class="visually-hidden" role="status">
+    <div class={styles.bell}>
+      <Popover
+        modal
+        open={panel.isOpen()}
+        onOpenChange={panel.change}
+        placement="bottom-end"
+        gutter={8}
+      >
+        <BellButton unread={unread()} empty={isEmpty()} />
+        <Popover.Portal>
+          <Popover.Content class={styles.panel} onCloseAutoFocus={panel.restoreFocus}>
+            <Popover.Title class={styles.heading}>Notifications</Popover.Title>
+            <Show when={panel.fresh().size > 0}>
+              <span class={styles.new}>{panel.fresh().size} new</span>
+            </Show>
+            <NotificationList
+              items={notifications()}
+              fresh={panel.fresh()}
+              onFollow={panel.follow}
+              onDismiss={panel.dismiss}
+            />
+            <div class={styles.actions}>
+              <Button quiet onClick={panel.clear}>
+                Clear all
+              </Button>
+            </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover>
+      <p class="visually-hidden" role="status" data-live-announcer>
         {errorAnnouncement()}
       </p>
-    </Popover>
+    </div>
   );
 }
 
 interface BellButtonProps {
-  readonly anchor: Record<string, string>;
   readonly unread: readonly NotificationItem[];
   readonly empty: boolean;
 }
@@ -125,12 +140,11 @@ function BellButton(props: BellButtonProps) {
   const count = () => props.unread.length;
   const label = () => (count() === 0 ? "Notifications" : `Notifications, ${count()} unread`);
   return (
-    <PopoverButton
+    <Popover.Trigger
       ref={(element: HTMLElement) => {
         button = element;
       }}
       class={[controlStyles.control, styles.button]}
-      style={props.anchor}
       aria-disabled={props.empty ? "true" : undefined}
     >
       <BellIcon />
@@ -144,7 +158,7 @@ function BellButton(props: BellButtonProps) {
         </span>
       </Show>
       <span class="visually-hidden">{label()}</span>
-    </PopoverButton>
+    </Popover.Trigger>
   );
 }
 
@@ -155,7 +169,7 @@ interface NotificationListProps {
   readonly onDismiss: (id: string) => void;
 }
 
-// Terracotta focuses the first focusable element on open. The list takes it, so a second Enter
+// Kobalte focuses the first focusable element on open. The list takes it, so a second Enter
 // does not press Clear all
 function NotificationList(props: NotificationListProps) {
   const now = createMinuteClock();

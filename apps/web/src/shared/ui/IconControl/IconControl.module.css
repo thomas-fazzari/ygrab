@@ -1,8 +1,4 @@
 @layer components {
-  .tooltip {
-    display: contents;
-  }
-
   .control {
     --icon-size: var(--icon-size-large);
 
@@ -16,7 +12,6 @@
     background: none;
     color: var(--color-text-helper);
     cursor: pointer;
-    anchor-name: var(--anchor);
   }
 
   .control:hover {
@@ -31,7 +26,7 @@
   .control[aria-current="page"] {
     background: var(--color-layer-1);
     color: var(--color-text);
-    animation: press var(--duration-long) var(--ease-spring);
+    animation: press var(--duration-long) var(--ease-out);
   }
 
   @keyframes press {
@@ -46,16 +41,8 @@
     cursor: default;
   }
 
-  /* Fixed, so the position fallbacks measure against the viewport */
   .panel {
-    position: fixed;
-    position-anchor: var(--anchor);
-    position-area: block-end;
-    position-try-fallbacks:
-      block-end span-inline-start,
-      block-end span-inline-end,
-      block-start;
-    margin: var(--space-2);
+    z-index: var(--z-overlay);
     padding-block: var(--space-2);
     padding-inline: var(--space-3);
     border-radius: var(--radius-small);
@@ -63,5 +50,17 @@
     color: var(--color-text);
     font: var(--weight-regular) var(--text-body);
     white-space: nowrap;
+  }
+
+  .panel[data-expanded] {
+    transform-origin: var(--kb-tooltip-content-transform-origin);
+    animation: reveal var(--duration) var(--ease-out);
+  }
+
+  @keyframes reveal {
+    from {
+      scale: 0.95;
+      opacity: 0;
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { action, createOptimistic, Show } from "solid-js";
+import { action, createOptimistic, createSignal, Show } from "solid-js";
 import { match } from "ts-pattern";
 import DownloadIcon from "~icons/solar/download-minimalistic-linear";
 import OpenIcon from "~icons/solar/square-arrow-right-up-linear";
@@ -11,12 +11,12 @@ import { failureOf, previousIdOf } from "@/shared/api/failures.ts";
 import { DEFAULT_QUALITY } from "@/shared/api/schemas.ts";
 import type { Job } from "@/shared/api/schemas.ts";
 import { notifyError } from "@/shared/notifications.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { IconButton, IconLink } from "@/shared/ui/IconControl.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { IconButton, IconLink } from "@/shared/ui/IconControl/IconControl.tsx";
 import styles from "./JobCard.module.css";
 import { nameOf } from "./jobNames.ts";
 import { canDownload, canRetry, removalDeletesFiles, siteOf } from "./jobView.ts";
-import { askToRemove, RemoveDialog } from "./RemoveDialog.tsx";
+import { RemoveDialog } from "./RemoveDialog.tsx";
 
 /** A failed action, shown on its card until the job leaves the state it failed in. */
 export interface ActionFailure {
@@ -189,10 +189,10 @@ interface RemoveButtonProps {
 }
 
 function RemoveButton(props: RemoveButtonProps) {
-  let dialog: HTMLDialogElement | undefined;
+  const [asking, setAsking] = createSignal(false);
   const askOrRemove = () => {
-    if (dialog !== undefined && removalDeletesFiles(props.job)) {
-      askToRemove(dialog);
+    if (removalDeletesFiles(props.job)) {
+      setAsking(true);
     } else {
       props.onRemove();
     }
@@ -209,8 +209,9 @@ function RemoveButton(props: RemoveButtonProps) {
       </IconButton>
       <RemoveDialog
         job={props.job}
-        ref={(element) => {
-          dialog = element;
+        open={asking()}
+        onOpenChange={(open) => {
+          setAsking(open);
         }}
         onConfirm={props.onRemove}
       />

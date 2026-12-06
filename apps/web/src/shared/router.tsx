@@ -49,15 +49,15 @@ export function createRouter(): Router {
         window.scrollTo(0, 0);
         return;
       }
-      // A frame later, a popup that the click closed has given the focus back to its button
-      onSettled(() => {
-        requestAnimationFrame(revealFragment);
-      });
+      onSettled(revealFragment);
     },
   };
 }
 
-function revealFragment() {
+export function revealFragment() {
+  if (location.hash === "") {
+    return;
+  }
   const target = document.querySelector(
     `#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`,
   );

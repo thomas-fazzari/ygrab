@@ -9,16 +9,17 @@
   }
 
   /* A checked choice shows its mark and keeps the plain option look */
-  [aria-multiselectable="true"] .option[aria-selected="true"] {
+  .option[data-selected]:not([data-highlighted]) {
     background: none;
     font-weight: var(--weight-regular);
   }
 
-  [aria-multiselectable="true"] .option[aria-selected="true"]:focus {
+  .option[data-selected][data-highlighted] {
     background: var(--color-layer-2);
+    font-weight: var(--weight-regular);
   }
 
-  .option[aria-selected="true"] > .check {
+  .option[data-selected] > .check {
     visibility: visible;
   }
 }

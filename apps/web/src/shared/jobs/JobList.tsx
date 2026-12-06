@@ -3,7 +3,7 @@ import { children, For, Repeat } from "solid-js";
 
 import type { Job } from "@/shared/api/schemas.ts";
 import { createListMotion } from "@/shared/listMotion.ts";
-import { Skeleton } from "@/shared/ui/Skeleton.tsx";
+import { Skeleton } from "@/shared/ui/Skeleton/Skeleton.tsx";
 import { JobCardSkeleton } from "./JobCard.tsx";
 import styles from "./JobList.module.css";
 import { createQueueDrag } from "./queueDrag.tsx";

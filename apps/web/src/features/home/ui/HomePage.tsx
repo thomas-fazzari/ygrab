@@ -16,10 +16,10 @@ import { nameOf } from "@/shared/jobs/jobNames.ts";
 import { isFinished } from "@/shared/jobs/jobStates.ts";
 import { Link } from "@/shared/router.tsx";
 import { JOBS_ROUTE } from "@/shared/session.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { Logo } from "@/shared/ui/Logo.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { SkeletonText } from "@/shared/ui/Skeleton.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { Logo } from "@/shared/ui/Logo/Logo.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading/SectionHeading.tsx";
+import { SkeletonText } from "@/shared/ui/Skeleton/Skeleton.tsx";
 
 export function HomePage() {
   const feed = useContext(JobFeedContext);

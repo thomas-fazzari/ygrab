@@ -1,11 +1,11 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal } from "solid-js";
 import ArrowIcon from "~icons/solar/arrow-right-linear";
 import LockIcon from "~icons/solar/lock-keyhole-minimalistic-linear";
 
 import { createSignIn } from "@/features/login/state/signIn.ts";
-import { Field } from "@/shared/ui/Field.tsx";
-import { IconButton } from "@/shared/ui/IconControl.tsx";
-import { Logo } from "@/shared/ui/Logo.tsx";
+import { Field } from "@/shared/ui/Field/Field.tsx";
+import { IconButton } from "@/shared/ui/IconControl/IconControl.tsx";
+import { Logo } from "@/shared/ui/Logo/Logo.tsx";
 import styles from "./LoginPage.module.css";
 
 function LoginForm() {
@@ -21,32 +21,25 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit}>
-      <Field>
-        <LockIcon />
-        <input
-          type="password"
-          autocomplete="current-password"
-          aria-label="Token"
-          aria-describedby="login-help"
-          placeholder="token"
-          required
-          autofocus
-          value={token()}
-          onInput={(event) => {
-            setToken(event.currentTarget.value);
-          }}
-        />
+      <Field
+        label="Token"
+        icon={<LockIcon />}
+        type="password"
+        autocomplete="current-password"
+        describedBy="login-help"
+        placeholder="token"
+        required
+        autofocus
+        value={token()}
+        onChange={(value) => {
+          setToken(value);
+        }}
+        error={failure() ?? undefined}
+      >
         <IconButton type="submit" label="Sign in" main disabled={sending()}>
           <ArrowIcon />
         </IconButton>
       </Field>
-      <Show when={failure()}>
-        {(message) => (
-          <p class={styles.failure} role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
     </form>
   );
 }

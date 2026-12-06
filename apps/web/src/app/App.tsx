@@ -16,8 +16,8 @@ import type { JobFeed } from "@/shared/jobs/jobFeed.ts";
 import { noteEvent } from "@/shared/notifications.ts";
 import { createRouter, RouterContext } from "@/shared/router.tsx";
 import { HOME_ROUTE, JOBS_ROUTE, LOGIN_ROUTE } from "@/shared/session.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { PageTitle } from "@/shared/ui/PageTitle.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { PageTitle } from "@/shared/ui/PageTitle/PageTitle.tsx";
 import styles from "./App.module.css";
 import { Header } from "./Header.tsx";
 

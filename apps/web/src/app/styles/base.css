@@ -43,6 +43,11 @@
 }
 
 @layer utilities {
+  /* Set by trackModality in src/shared/ui/modality.ts */
+  :root[data-modality="pointer"] :focus-visible:not(input) {
+    outline: none;
+  }
+
   .visually-hidden {
     position: absolute;
     overflow: hidden;

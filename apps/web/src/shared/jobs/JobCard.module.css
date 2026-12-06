@@ -108,7 +108,7 @@
     & > svg {
       --icon-size: var(--space-4);
 
-      transition: rotate var(--duration) var(--ease-spring);
+      transition: rotate var(--duration) var(--ease-out);
     }
   }
 

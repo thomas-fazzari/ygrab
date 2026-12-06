@@ -6,10 +6,10 @@ import { createJobCards } from "@/shared/jobs/jobCards.tsx";
 import { JobFeedContext } from "@/shared/jobs/jobFeed.ts";
 import { JobList, JobListSkeleton } from "@/shared/jobs/JobList.tsx";
 import { MODE_LABELS, plural } from "@/shared/jobs/jobView.ts";
-import { MultiSelect } from "@/shared/ui/MultiSelect.tsx";
-import { PageTitle } from "@/shared/ui/PageTitle.tsx";
-import { SearchField } from "@/shared/ui/SearchField.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
+import { MultiSelect } from "@/shared/ui/MultiSelect/MultiSelect.tsx";
+import { PageTitle } from "@/shared/ui/PageTitle/PageTitle.tsx";
+import { SearchField } from "@/shared/ui/SearchField/SearchField.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading/SectionHeading.tsx";
 import {
   filterJobs,
   STATE_FILTER_LABELS,

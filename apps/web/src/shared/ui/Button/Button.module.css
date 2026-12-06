@@ -7,14 +7,14 @@
     padding-inline: var(--space-4);
     border: 0;
     border-radius: var(--radius);
-    background: var(--color-layer-1);
+    background: var(--button-fill, var(--color-layer-1));
     color: var(--color-text-secondary);
     white-space: nowrap;
     cursor: pointer;
   }
 
   .button:hover {
-    background: var(--color-layer-2);
+    background: var(--button-hover-fill, var(--color-layer-2));
     color: var(--color-text);
   }
 
@@ -30,7 +30,7 @@
   }
 
   .button:disabled {
-    background: var(--color-layer-1);
+    background: var(--button-fill, var(--color-layer-1));
     color: var(--color-text-helper);
     cursor: default;
   }
