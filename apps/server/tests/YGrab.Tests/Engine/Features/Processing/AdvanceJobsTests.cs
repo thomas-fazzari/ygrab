@@ -51,10 +51,12 @@ public sealed class AdvanceJobsTests
         rig.Audio.Script(null, null, new RemoteFailure.RateLimited("429"));
         await rig.Start.HandleAsync(new StartJob.StartJobRequest(Samples.ALBUM_URL), Cancellation);
         await rig.AdvanceAsync(steps: 4);
+        var downloads = rig.Audio.Downloads.Count;
 
         await rig.EndCooldown.HandleAsync(new EndCooldown.EndCooldownRequest(), Cancellation);
         await rig.AdvanceAsync(steps: 1);
 
+        rig.Audio.Downloads.Should().HaveCount(downloads + 1);
         rig.Audio.Downloads[^1].Should().Be(Samples.Video("v3"));
         rig.Store.Cooldown.Should().Be(rig.Cooldown.Current);
         rig.Cooldown.Current.Strikes.Should().Be(1);
