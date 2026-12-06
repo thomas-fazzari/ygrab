@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using YGrab.Contracts;
 using YGrab.Contracts.Auth;
 using YGrab.Host.Auth;
@@ -63,7 +64,7 @@ public sealed class AuthTests
     }
 
     [Fact]
-    public async Task A_login_cookie_opens_the_api_until_the_token_changes()
+    public async Task An_http_only_login_cookie_opens_the_api_until_the_token_changes()
     {
         await using var factory = new HostFactory();
         using var client = factory.CreateCookieClient();
@@ -81,6 +82,15 @@ public sealed class AuthTests
         login.StatusCode.Should().Be(HttpStatusCode.NoContent);
         signedIn.StatusCode.Should().Be(HttpStatusCode.OK);
         signedOut.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var cookie = SetCookieHeaderValue.Parse(
+            login.Headers.GetValues(HeaderNames.SetCookie).Single()
+        );
+        cookie.HttpOnly.Should().BeTrue();
+        cookie.Expires.Should().NotBeNull();
+        signedOut
+            .Headers.GetValues(HeaderNames.SetCookie)
+            .Should()
+            .ContainSingle(value => value.StartsWith($"{SessionCookie.NAME}=;"));
     }
 
     [Fact]
@@ -93,6 +103,16 @@ public sealed class AuthTests
         await LoginAsync(cookie, HostFactory.TOKEN);
         using var sameOrigin = new HttpRequestMessage(HttpMethod.Post, HostFactory.UnknownRetryUrl);
         sameOrigin.Headers.Add(OriginFilter.SEC_FETCH_SITE_HEADER, "same-origin");
+        using var ownOrigin = new HttpRequestMessage(HttpMethod.Post, HostFactory.UnknownRetryUrl);
+        ownOrigin.Headers.Add(
+            HeaderNames.Origin,
+            cookie.BaseAddress!.GetLeftPart(UriPartial.Authority)
+        );
+        using var otherOrigin = new HttpRequestMessage(
+            HttpMethod.Post,
+            HostFactory.UnknownRetryUrl
+        );
+        otherOrigin.Headers.Add(HeaderNames.Origin, "https://other.example");
 
         var crossSite = await cookie.PostAsync(
             HostFactory.UnknownRetryUrl,
@@ -100,6 +120,8 @@ public sealed class AuthTests
             Cancellation
         );
         var allowed = await cookie.SendAsync(sameOrigin, Cancellation);
+        var own = await cookie.SendAsync(ownOrigin, Cancellation);
+        var other = await cookie.SendAsync(otherOrigin, Cancellation);
         var token = await bearer.PostAsync(
             HostFactory.UnknownRetryUrl,
             content: null,
@@ -114,6 +136,8 @@ public sealed class AuthTests
 
         crossSite.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         allowed.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        own.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        other.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         token.StatusCode.Should().Be(HttpStatusCode.NotFound);
         crossSiteLogin.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
