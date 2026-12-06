@@ -56,5 +56,5 @@ Several survivors on one line usually share one cause. Fix the cause once.
 - `test-runner` is `mtp`, because the tests run on xUnit v3 with Microsoft Testing Platform.
 - `additional-timeout` is 2000 ms, so a mutant that hangs a test ends as `Timeout` in a few seconds.
 - `ignore-methods` skips the arguments of the `[LoggerMessage]` methods (`Log*` and `UseCaseFailed`) and of exception constructors. Add the name of a new `[LoggerMessage]` method that does not start with `Log`.
-- `mutate` excludes `DependencyInjection.cs`.
+- `mutate` excludes `DependencyInjection.cs` and the telemetry. Metrics and spans are not worth a test.
 - Ask the user before you add a mutator to `ignore-mutations` or a `break` threshold.

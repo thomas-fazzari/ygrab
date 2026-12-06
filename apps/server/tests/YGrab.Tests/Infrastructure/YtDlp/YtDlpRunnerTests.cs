@@ -65,21 +65,53 @@ public sealed class YtDlpRunnerTests : IDisposable
 
     [Fact(Timeout = 10_000)]
     [UnsupportedOSPlatform("windows")]
-    public async Task An_error_after_a_carriage_return_keeps_its_reason()
+    public async Task The_caller_arguments_the_cookies_copy_and_the_video_id_reach_yt_dlp()
     {
-        var script = Path.Combine(_temp.FullName, "yt-dlp");
-        await File.WriteAllTextAsync(
-            script,
+        var cookies = await WriteCookiesAsync();
+        var work = Path.Combine(_temp.FullName, "work");
+        var script = await WriteScriptAsync(
             """
-            #!/bin/sh
-            printf 'ERROR: \r[download] Got error: HTTP Error 503: Service Unavailable. Giving up after 10 retries\n' >&2
-            exit 1
-            """,
+            printf '%s\n' "$@"
+            while [ "$#" -gt 0 ] && [ "$1" != --cookies ]; do shift; done
+            cat "$2"
+            """
+        );
+        var runner = Runner(new YtDlpOptions { Executable = script, CookiesFile = cookies });
+        var lines = new List<string>();
+
+        await runner.RunAsync(
+            work,
+            Samples.Video("v1"),
+            TimeSpan.FromMinutes(1),
+            ["--format", "bestaudio"],
+            lines.Add,
             TestContext.Current.CancellationToken
         );
-        File.SetUnixFileMode(
-            script,
-            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+
+        lines
+            .TakeLast(7)
+            .Should()
+            .Equal(
+                "--format",
+                "bestaudio",
+                "--cookies",
+                Path.Combine(work, YtDlpRunner.COOKIES_COPY_NAME),
+                "--",
+                "v1",
+                await File.ReadAllTextAsync(cookies, TestContext.Current.CancellationToken)
+            );
+    }
+
+    [Fact(Timeout = 10_000)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task An_error_keeps_its_reason_after_a_carriage_return_and_before_a_warning()
+    {
+        var script = await WriteScriptAsync(
+            """
+            printf 'ERROR: \r[download] Got error: HTTP Error 503: Service Unavailable. Giving up after 10 retries\n' >&2
+            printf 'WARNING: [youtube] v1: Retrying\n' >&2
+            exit 1
+            """
         );
         var runner = Runner(new YtDlpOptions { Executable = script });
 
@@ -99,6 +131,22 @@ public sealed class YtDlpRunnerTests : IDisposable
                     "HTTP Error 503: Service Unavailable. Giving up after 10 retries"
                 )
             );
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private async Task<string> WriteScriptAsync(string body)
+    {
+        var script = Path.Combine(_temp.FullName, "yt-dlp");
+        await File.WriteAllTextAsync(
+            script,
+            "#!/bin/sh\n" + body,
+            TestContext.Current.CancellationToken
+        );
+        File.SetUnixFileMode(
+            script,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+        );
+        return script;
     }
 
     private async Task<string> WriteCookiesAsync()

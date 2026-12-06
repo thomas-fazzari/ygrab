@@ -5,7 +5,11 @@
     "concurrency": 8,
     "additional-timeout": 2000,
     "reporters": ["html", "json", "progress"],
-    "mutate": ["!**/DependencyInjection.cs"],
+    "mutate": [
+      "!**/DependencyInjection.cs",
+      "!**/YGrab.Engine/Diagnostics/**",
+      "!**/TelemetryExtensions.cs"
+    ],
     "ignore-methods": ["Log*", "UseCaseFailed", "*Exception.ctor"]
   }
 }
