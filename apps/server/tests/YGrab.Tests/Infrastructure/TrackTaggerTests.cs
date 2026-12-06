@@ -112,6 +112,31 @@ public sealed class TrackTaggerTests : IDisposable
     }
 
     [Fact]
+    public void A_track_missing_from_the_matched_release_keeps_its_own_numbers_without_provider_tags()
+    {
+        var path = Copy("silence.opus");
+        var (release, source, details) = Sample();
+
+        TrackTagger.Write(
+            path,
+            release,
+            source,
+            cover: null,
+            details with
+            {
+                Tracks = [],
+            },
+            lyrics: null
+        );
+        var track = new Track(path);
+
+        track.TrackNumber.Should().Be(source.Number);
+        track.TrackTotal.Should().Be(release.TrackCount);
+        track.DiscNumber.Should().Be(0);
+        track.AdditionalFields.Should().NotContainKey("LABEL");
+    }
+
+    [Fact]
     public void Lyrics_with_a_semicolon_stay_in_one_field_and_a_track_without_lyrics_loses_them()
     {
         var path = Copy("silence.opus");

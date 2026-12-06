@@ -14,6 +14,7 @@ public sealed class ReleaseNamingTests
     [InlineData("  Title... ", "Title")]
     [InlineData("Title. . ", "Title")]
     [InlineData("...", "_")]
+    [InlineData("/Title", "_Title")]
     public void Clean_replaces_invalid_characters_and_trims_the_end(string name, string expected) =>
         ReleaseNaming.Clean(name).Should().Be(expected);
 
