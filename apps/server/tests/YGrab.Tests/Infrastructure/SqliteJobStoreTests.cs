@@ -96,6 +96,7 @@ public sealed class SqliteJobStoreTests : IAsyncLifetime
         var loaded = snapshot.Jobs.OrderBy(job => job.Id).ToList();
         var saved = jobs.OrderBy(job => job.Id).ToList();
         loaded.Select(job => job.State).Should().Equal(saved.Select(job => job.State));
+        loaded.Select(job => job.Percent).Should().Equal(saved.Select(job => job.Percent));
         loaded
             .Select(JobRowMapper.ToRow)
             .Should()
