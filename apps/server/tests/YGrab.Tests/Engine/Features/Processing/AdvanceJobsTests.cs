@@ -63,6 +63,20 @@ public sealed class AdvanceJobsTests
     }
 
     [Fact]
+    public async Task A_step_goes_on_with_the_active_job_before_the_queued_ones()
+    {
+        var release = Samples.Release(TRACK_COUNT);
+        var rig = new JobRig(release);
+        var queued = Samples.Queued(Samples.AlbumLink());
+        rig.Jobs.Load([queued, Samples.Downloading(release)]);
+
+        await rig.AdvanceAsync(steps: 1);
+
+        rig.Audio.Downloads.Should().Equal(Samples.Video("v1"));
+        rig.Jobs.Get(queued.Id)!.State.Should().BeOfType<JobState.Queued>();
+    }
+
+    [Fact]
     public async Task A_failed_download_waits_for_its_retry_and_no_ring_ends_the_pause()
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));

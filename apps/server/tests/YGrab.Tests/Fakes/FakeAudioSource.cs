@@ -25,6 +25,11 @@ internal sealed class FakeAudioSource : IAudioSource
     public List<VideoId> Downloads { get; } = [];
 
     /// <summary>
+    /// Tracks whose file is still on the disk.
+    /// </summary>
+    public HashSet<VideoId> Kept { get; } = [];
+
+    /// <summary>
     /// Completes when a download waits for <see cref="Release"/>.
     /// </summary>
     public Task Waiting => _waiting.Task;
@@ -42,7 +47,7 @@ internal sealed class FakeAudioSource : IAudioSource
 
     public void Release() => _release?.SetResult();
 
-    public bool IsDownloaded(JobId jobId, VideoId videoId) => false;
+    public bool IsDownloaded(JobId jobId, VideoId videoId) => Kept.Contains(videoId);
 
     public async ValueTask<AudioDownload> DownloadAsync(
         JobId jobId,
