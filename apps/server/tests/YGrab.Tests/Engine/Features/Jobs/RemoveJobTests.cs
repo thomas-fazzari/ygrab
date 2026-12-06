@@ -23,6 +23,7 @@ public sealed class RemoveJobTests
         );
         var id = started.Value.Should().BeOfType<StartJob.Started>().Subject.Id;
         await rig.AdvanceAsync(steps: 1);
+        rig.Output.Deleted.Should().BeEmpty();
         rig.Audio.WaitAfterNextDownload();
         var step = rig
             .Advance.HandleAsync(new AdvanceJobs.AdvanceJobsRequest(), Cancellation)

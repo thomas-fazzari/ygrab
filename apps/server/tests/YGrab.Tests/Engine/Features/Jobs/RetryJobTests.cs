@@ -42,4 +42,26 @@ public sealed class RetryJobTests
         rig.Store.Jobs[first.Id].State.Should().BeOfType<JobState.Queued>();
         rig.Jobs.Get(second.Id)!.State.Should().BeOfType<JobState.Failed>();
     }
+
+    [Fact]
+    public async Task A_retry_downloads_again_only_the_done_tracks_whose_file_is_gone()
+    {
+        var release = Samples.Release(3);
+        var rig = new JobRig(release);
+        var failed = Samples
+            .Downloading(release)
+            .CompleteTrack()
+            .CompleteTrack()
+            .Abort("broken", TestTime.Start);
+        rig.Jobs.Load([failed]);
+        rig.Store.Jobs[failed.Id] = failed;
+        rig.Audio.Kept.Add(Samples.Video("v1"));
+
+        await rig.Retry.HandleAsync(new RetryJob.RetryJobRequest(failed.Id), Cancellation);
+
+        rig.Jobs.Get(failed.Id)!
+            .Tracks.Select(track => track.State)
+            .Should()
+            .Equal(TrackState.Done, TrackState.Pending, TrackState.Pending);
+    }
 }
