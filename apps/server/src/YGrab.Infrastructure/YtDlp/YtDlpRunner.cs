@@ -45,7 +45,7 @@ internal sealed partial class YtDlpRunner(
     internal const string FILE_TAG = "file";
     internal const string NO_FILE_MESSAGE = "YouTube sent no file.";
 
-    private const string COOKIES_COPY_NAME = "cookies.txt";
+    internal const string COOKIES_COPY_NAME = "cookies.txt";
     private const string DISK_FULL_MESSAGE = "No space left on device";
 
     // The rate-limit arguments of yt-dlp. Change them only for a reason that comes from YouTube
@@ -238,7 +238,7 @@ internal sealed partial class YtDlpRunner(
         if (settings.CookiesFile is { } cookies)
         {
             var copy = Path.Combine(directory, COOKIES_COPY_NAME);
-            File.Copy(cookies, copy, overwrite: true);
+            File.Copy(cookies, copy);
             info.ArgumentList.Add("--cookies");
             info.ArgumentList.Add(copy);
         }
