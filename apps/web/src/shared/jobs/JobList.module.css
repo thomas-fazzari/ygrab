@@ -11,7 +11,7 @@
     }
 
     & > [data-motion="enter"] {
-      animation: card-in var(--duration-long) var(--ease-spring);
+      animation: card-in var(--duration-long) var(--ease-out);
     }
 
     & > [data-motion="exit"] {

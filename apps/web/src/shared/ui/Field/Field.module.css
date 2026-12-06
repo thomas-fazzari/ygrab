@@ -14,7 +14,7 @@
   }
 
   .field:focus-within {
-    border-color: var(--color-text-helper);
+    border-color: var(--color-text);
   }
 
   .field > input {
@@ -34,5 +34,10 @@
 
   .field:has(input:placeholder-shown) [data-main] {
     color: var(--color-text-helper);
+  }
+
+  .error {
+    margin-block-start: var(--space-3);
+    color: var(--color-error);
   }
 }

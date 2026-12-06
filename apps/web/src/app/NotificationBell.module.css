@@ -83,25 +83,16 @@
     color: var(--color-text);
   }
 
-  .scrim {
-    display: none;
-  }
-
-  /* Fixed, so the position fallbacks measure against the viewport */
   .panel {
     display: grid;
-    position: fixed;
-    position-anchor: var(--anchor);
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: block-end span-inline-end;
     grid-template:
       "heading new actions" auto
-      "list list list" auto
+      "list list list" minmax(0, 1fr)
       / auto minmax(0, 1fr) auto;
     align-items: baseline;
     column-gap: var(--space-3);
     inline-size: min(var(--dialog-width), 100dvi - 2 * var(--space-5));
-    margin-block: var(--space-2);
+    max-block-size: var(--kb-popper-content-available-height);
     padding-block-start: var(--space-3);
     overflow: hidden;
     z-index: var(--z-overlay);
@@ -109,6 +100,18 @@
     border-radius: var(--radius);
     background: var(--color-layer-1);
     box-shadow: var(--shadow-popover);
+  }
+
+  .panel[data-expanded] {
+    transform-origin: var(--kb-popover-content-transform-origin);
+    animation: reveal var(--duration) var(--ease-out);
+  }
+
+  @keyframes reveal {
+    from {
+      scale: 0.95;
+      opacity: 0;
+    }
   }
 
   .heading {
@@ -147,35 +150,6 @@
   .list:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;
-  }
-
-  @media (width <= 760px) {
-    .scrim {
-      display: block;
-      position: fixed;
-      inset-block: 0;
-      z-index: var(--z-overlay);
-      inset-inline: 0;
-      background: var(--color-scrim);
-    }
-
-    .panel {
-      position-area: none;
-      position-try-fallbacks: none;
-      inset-block-end: 0;
-      inset-inline: 0;
-      inline-size: auto;
-      margin-block: 0;
-      padding-block-end: env(safe-area-inset-bottom);
-      border-inline-width: 0;
-      border-block-end-width: 0;
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
-    }
-
-    .list {
-      max-block-size: 70dvb;
-    }
   }
 
   .item {
@@ -262,7 +236,7 @@
   .item[data-unread] .badge,
   .item:hover .badge,
   .item:focus-within .badge {
-    background: var(--color-layer-3);
+    background: var(--color-layer-1);
   }
 
   .meta {

@@ -1,10 +1,10 @@
 import { For, Show } from "solid-js";
 
 import { commitUrl, profileUrl } from "@/shared/repository.ts";
-import { Badge } from "@/shared/ui/Badge.tsx";
+import { Badge } from "@/shared/ui/Badge/Badge.tsx";
 import { CURRENT_VERSION } from "@/shared/version.ts";
-import { PageTitle } from "@/shared/ui/PageTitle.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
+import { PageTitle } from "@/shared/ui/PageTitle/PageTitle.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading/SectionHeading.tsx";
 import { readReleases } from "@/features/release-notes/model/changelog.ts";
 import type { Change, Release } from "@/features/release-notes/model/changelog.ts";
 import styles from "./ReleaseNotesPage.module.css";

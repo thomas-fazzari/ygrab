@@ -1,18 +1,10 @@
-import { createUniqueId, For } from "solid-js";
-import {
-  Listbox,
-  ListboxButton,
-  ListboxLabel,
-  ListboxOption,
-  ListboxOptions,
-} from "terracotta/listbox";
+import { Select } from "@kobalte/core/select";
 import ChevronIcon from "~icons/solar/alt-arrow-down-linear";
 import CheckIcon from "~icons/solar/check-linear";
 
-import buttonStyles from "./Button.module.css";
-import choiceStyles from "./Choices.module.css";
-import { widestOf } from "./Choices.tsx";
-import { createDisclosure } from "./disclosure.ts";
+import buttonStyles from "@/shared/ui/Button/Button.module.css";
+import choiceStyles from "@/shared/ui/Choices/Choices.module.css";
+import { widestOf } from "@/shared/ui/Choices/Choices.tsx";
 import styles from "./MultiSelect.module.css";
 
 interface MultiSelectProps<TValue extends string> {
@@ -56,36 +48,38 @@ function summariesOf<TValue extends string>(select: MultiSelectProps<TValue>) {
  * Otherwise it shows the first checked choice and how many others are checked, such as `Info +2`.
  */
 export function MultiSelect<TValue extends string>(props: MultiSelectProps<TValue>) {
-  const anchor = { "--anchor": `--select-${createUniqueId()}` };
-  const disclosure = createDisclosure();
   return (
-    <Listbox
-      ref={disclosure.ref}
+    <Select<TValue>
       class={choiceStyles.picker}
       multiple
-      toggleable
+      options={[...props.choices]}
       value={[...props.value]}
-      isOpen={disclosure.isOpen()}
-      onDisclosureChange={disclosure.onChange}
-      onSelectChange={props.onChange}
+      onChange={(value) => {
+        props.onChange(value);
+      }}
+      placeholder={noneOf(props.name)}
+      placement="bottom-start"
+      gutter={4}
+      itemComponent={(item) => (
+        <Select.Item class={[choiceStyles.option, styles.option]} item={item.item}>
+          <CheckIcon class={styles.check} />
+          <Select.ItemLabel>{props.labels[item.item.rawValue]}</Select.ItemLabel>
+        </Select.Item>
+      )}
     >
-      <ListboxLabel class="visually-hidden">{props.name}</ListboxLabel>
-      <ListboxButton class={[buttonStyles.button, choiceStyles.trigger]} style={anchor}>
-        <span class={choiceStyles.summary} style={widestOf(summariesOf(props))}>
+      <Select.Trigger class={[buttonStyles.button, choiceStyles.trigger]} aria-label={props.name}>
+        <Select.Value class={choiceStyles.summary} style={widestOf(summariesOf(props))}>
           {summaryOf(props)}
-        </span>
-        <ChevronIcon />
-      </ListboxButton>
-      <ListboxOptions class={choiceStyles.options} style={anchor}>
-        <For each={props.choices}>
-          {(choice) => (
-            <ListboxOption class={[choiceStyles.option, styles.option]} value={choice}>
-              <CheckIcon class={styles.check} />
-              {props.labels[choice]}
-            </ListboxOption>
-          )}
-        </For>
-      </ListboxOptions>
-    </Listbox>
+        </Select.Value>
+        <Select.Icon class={choiceStyles.icon}>
+          <ChevronIcon />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content class={choiceStyles.content}>
+          <Select.Listbox class={choiceStyles.options} />
+        </Select.Content>
+      </Select.Portal>
+    </Select>
   );
 }

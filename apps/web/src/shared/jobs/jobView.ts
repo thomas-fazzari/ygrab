@@ -5,7 +5,7 @@ import { formatBytes } from "@/shared/bytes.ts";
 import { formatClock, formatRelative } from "@/shared/clock.ts";
 import { isYouTubeMusicLink, nameOf, videoIdOf } from "./jobNames.ts";
 import { isFinished, isQueued, isRunning } from "./jobStates.ts";
-import type { BadgeTone } from "@/shared/ui/Badge.tsx";
+import type { BadgeTone } from "@/shared/ui/Badge/Badge.tsx";
 
 type JobState = Job["state"];
 

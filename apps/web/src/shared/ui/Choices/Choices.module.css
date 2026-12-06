@@ -5,19 +5,23 @@
     gap: var(--space-2);
   }
 
+  .item {
+    display: contents;
+  }
+
   .chip,
   .chip:hover {
     background: none;
   }
 
-  .chip:has(input:checked) {
+  .chip[data-checked] {
     background: var(--color-layer-1);
     box-shadow: var(--ring) var(--color-text-helper);
     color: var(--color-text);
     font-weight: var(--weight-bold);
   }
 
-  .chip:has(input:focus-visible) {
+  input:focus-visible + .chip {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
@@ -28,7 +32,6 @@
 
   .trigger {
     gap: var(--space-4);
-    anchor-name: var(--anchor);
   }
 
   .summary {
@@ -36,24 +39,42 @@
     text-align: start;
   }
 
+  .icon {
+    display: flex;
+  }
+
   .trigger[aria-expanded="true"] {
     background: var(--color-layer-2);
     color: var(--color-text);
   }
 
-  /* Fixed, so the position fallbacks measure against the viewport */
-  .options {
-    position: fixed;
-    position-anchor: var(--anchor);
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: block-start span-inline-end;
-    min-inline-size: anchor-size(inline);
-    margin-block: var(--space-2);
-    padding: var(--space-2);
+  .content {
+    z-index: var(--z-overlay);
+    min-inline-size: var(--kb-popper-anchor-width);
     border: 1px solid var(--color-layer-3);
     border-radius: var(--radius);
-    outline: 0;
     background: var(--color-layer-1);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .content[data-expanded] {
+    transform-origin: var(--kb-select-content-transform-origin);
+    animation: reveal var(--duration) var(--ease-out);
+  }
+
+  @keyframes reveal {
+    from {
+      scale: 0.95;
+      opacity: 0;
+    }
+  }
+
+  .options {
+    overflow-block: auto;
+    max-block-size: var(--kb-popper-content-available-height);
+    margin: 0;
+    padding: var(--space-2);
+    outline: 0;
     list-style: none;
   }
 
@@ -68,8 +89,7 @@
     cursor: pointer;
   }
 
-  .option:focus {
-    outline: 0;
+  .option[data-highlighted] {
     background: var(--color-layer-2);
     color: var(--color-text);
   }
@@ -79,14 +99,19 @@
     outline-offset: -2px;
   }
 
-  .option[aria-selected="true"] {
+  .option[data-selected] {
     background: var(--color-layer-3);
     color: var(--color-text);
     font-weight: var(--weight-bold);
   }
 
+  .option[data-disabled] {
+    color: var(--color-text-helper);
+    cursor: default;
+  }
+
   @media (forced-colors: active) {
-    .chip:has(input:checked) {
+    .chip[data-checked] {
       outline: 2px solid Highlight;
     }
   }

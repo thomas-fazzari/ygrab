@@ -12,7 +12,7 @@ import { getSession, logout } from "@/shared/api/client.ts";
 import { REPOSITORY_URL } from "@/shared/repository.ts";
 import { RouterContext } from "@/shared/router.tsx";
 import { HOME_ROUTE, JOBS_ROUTE, LOGIN_ROUTE } from "@/shared/session.ts";
-import { IconButton, IconLink } from "@/shared/ui/IconControl.tsx";
+import { IconButton, IconLink } from "@/shared/ui/IconControl/IconControl.tsx";
 import styles from "./Header.module.css";
 import { NotificationBell } from "./NotificationBell.tsx";
 

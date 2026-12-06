@@ -11,11 +11,11 @@ import { LogSection, LogSectionSkeleton } from "@/features/diagnostics/ui/LogSec
 import { saveText } from "@/features/diagnostics/ui/saveText.ts";
 import { failureOf } from "@/shared/api/failures.ts";
 import { notifyError } from "@/shared/notifications.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { IconSwap } from "@/shared/ui/IconSwap.tsx";
-import { PageTitle } from "@/shared/ui/PageTitle.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { IconSwap } from "@/shared/ui/IconSwap/IconSwap.tsx";
+import { PageTitle } from "@/shared/ui/PageTitle/PageTitle.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading/SectionHeading.tsx";
+import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton/Skeleton.tsx";
 import styles from "./DiagnosticsPage.module.css";
 
 export const DIAGNOSTICS_ROUTE = "/diagnostics";

@@ -14,11 +14,11 @@ import {
 import { createLevelFilters } from "@/features/diagnostics/state/diagnostics.ts";
 import { saveText } from "@/features/diagnostics/ui/saveText.ts";
 import { createMinuteClock, formatDay, formatTime } from "@/shared/clock.ts";
-import { Button } from "@/shared/ui/Button.tsx";
-import { MultiSelect } from "@/shared/ui/MultiSelect.tsx";
-import { SearchField } from "@/shared/ui/SearchField.tsx";
-import { SectionHeading } from "@/shared/ui/SectionHeading.tsx";
-import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton.tsx";
+import { Button } from "@/shared/ui/Button/Button.tsx";
+import { MultiSelect } from "@/shared/ui/MultiSelect/MultiSelect.tsx";
+import { SearchField } from "@/shared/ui/SearchField/SearchField.tsx";
+import { SectionHeading } from "@/shared/ui/SectionHeading/SectionHeading.tsx";
+import { Skeleton, SkeletonText } from "@/shared/ui/Skeleton/Skeleton.tsx";
 import styles from "./LogSection.module.css";
 
 const LOG_FILE_NAME = "ygrab-log.txt";
