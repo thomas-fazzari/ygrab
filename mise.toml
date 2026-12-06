@@ -13,6 +13,7 @@ DO_NOT_TRACK = "1"
 aspire = "17.0.0"
 bun = "1.4.5"
 "dotnet:csharpier" = "1.4.1"
+"dotnet:dotnet-stryker" = "5.2.0"
 deno = "2.9.8"
 git-cliff = "2.14.2"
 hk = "2.14.0"
@@ -43,6 +44,11 @@ description = "Runs the .NET tests, with extra arguments passed to dotnet test"
 depends = ["build"]
 dir = "{{config_root}}/apps/server"
 run = 'dotnet test --solution YGrab.slnx --configuration "${CONFIGURATION:-Debug}" --no-build --no-restore'
+
+[tasks."test:mutation"]
+description = "Runs Stryker.NET mutation testing with 8 workers, with extra arguments passed to dotnet-stryker"
+dir = "{{config_root}}/apps/server"
+run = 'dotnet-stryker --output "{{config_root}}/artifacts/mutation"'
 
 [tasks."publish:cli"]
 description = "Publishes the native ygrab CLI for the current platform into artifacts/cli"

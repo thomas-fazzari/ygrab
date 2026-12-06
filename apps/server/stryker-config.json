@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "solution": "YGrab.slnx",
+    "test-runner": "mtp",
+    "concurrency": 8,
+    "additional-timeout": 2000,
+    "reporters": ["html", "json", "progress"],
+    "mutate": ["!**/DependencyInjection.cs"],
+    "ignore-methods": ["Log*", "UseCaseFailed", "*Exception.ctor"]
+  }
+}

@@ -34,6 +34,8 @@
 !/.pi/skills/
 !/.pi/skills/git-workflow/
 !/.pi/skills/git-workflow/SKILL.md
+!/.pi/skills/mutation-testing/
+!/.pi/skills/mutation-testing/SKILL.md
 !/.pi/skills/roslyn/
 !/.pi/skills/roslyn/SKILL.md
 
@@ -47,6 +49,7 @@
 **/obj/
 **/artifacts/
 **/TestResults/
+**/StrykerOutput/
 **/node_modules/
 apps/server/src/YGrab.Host/wwwroot/
 apps/server/aspire-output/
