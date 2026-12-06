@@ -65,6 +65,7 @@ public sealed class JobTests
 
         downloading.Tracks[0].State.Should().Be(TrackState.Missing);
         downloading.State.Should().BeOfType<JobState.Downloading>();
+        downloading.Percent.Should().Be(50);
         resolving.State.Should().Be(new JobState.Failed("gone", _now));
     }
 
@@ -217,6 +218,8 @@ public sealed class JobTests
         half.Progress(double.NaN).Should().BeSameAs(half);
         half.Progress(double.PositiveInfinity).Should().BeSameAs(half);
         half.Progress(7).Percent.Should().Be(50);
+        var waiting = half.Fail(_transient, _now);
+        waiting.Progress(0.9).Should().BeSameAs(waiting);
         job.CompleteTrack().Percent.Should().Be(50);
     }
 
@@ -232,6 +235,11 @@ public sealed class JobTests
         albumJob.Covers(Samples.Audio(Samples.AlbumLink())).Should().BeTrue();
         albumJob.Covers(Samples.Audio(Samples.TrackLink("v2"))).Should().BeTrue();
         albumJob.Covers(Samples.Audio(Samples.TrackLink("other"))).Should().BeFalse();
+        Samples
+            .Queued(Samples.TrackLink("v1"))
+            .Covers(Samples.Audio(Samples.TrackLink("v2")))
+            .Should()
+            .BeFalse();
     }
 
     [Fact]
@@ -250,6 +258,7 @@ public sealed class JobTests
 
         missing.Covers(Samples.Audio(Samples.TrackLink("v1"))).Should().BeFalse();
         missing.Covers(Samples.Audio(Samples.TrackLink("v2"))).Should().BeTrue();
+        missing.Covers(Samples.Downloading(release)).Should().BeTrue();
         foreach (var finished in new[] { failed, skipped, expired })
         {
             finished.Covers(Samples.Audio(Samples.AlbumLink())).Should().BeFalse();
@@ -313,6 +322,54 @@ public sealed class JobTests
         byAlbum.Covers(byPlaylist).Should().BeTrue();
         byPlaylist.Covers(Samples.Audio(Samples.AlbumLink())).Should().BeTrue();
         byAlbum.Covers(Samples.Audio(playlist)).Should().BeFalse();
+        Samples.Queued(Samples.AlbumLink()).Covers(byPlaylist).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Only_a_track_job_that_failed_before_it_resolved_can_fall_back_to_a_video()
+    {
+        var failed = Samples
+            .Queued(Samples.TrackLink("v1"))
+            .Resume(_now)
+            .Fail(new RemoteFailure.Unavailable("gone"), _now);
+        var queued = Samples.Queued(Samples.TrackLink("v1"));
+        var album = Samples
+            .Queued(Samples.AlbumLink())
+            .Resume(_now)
+            .Fail(new RemoteFailure.Unavailable("gone"), _now);
+
+        failed.CanFallBackToVideo.Should().BeTrue();
+        queued.CanFallBackToVideo.Should().BeFalse();
+        album.CanFallBackToVideo.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_transition_that_does_not_fit_the_state_throws_but_an_abort_leaves_a_finished_job()
+    {
+        var queued = Samples.Queued(Samples.AlbumLink());
+        var downloading = Samples.Downloading(Samples.Release(1));
+        var ready = Samples.Ready(Samples.Release(1));
+
+        queued
+            .Invoking(job => job.Resolve(Samples.Release(1)))
+            .Should()
+            .Throw<InvalidOperationException>();
+        queued
+            .Invoking(job => job.Skip(Samples.NewJobId(), _now))
+            .Should()
+            .Throw<InvalidOperationException>();
+        queued
+            .Invoking(job => job.Fail(_transient, _now))
+            .Should()
+            .Throw<InvalidOperationException>();
+
+        downloading
+            .Invoking(job => job.StartPackaging(_now))
+            .Should()
+            .Throw<InvalidOperationException>();
+        downloading.Invoking(job => job.MoveTo(1)).Should().Throw<InvalidOperationException>();
+
+        ready.Abort("stopped", _now).Should().BeSameAs(ready);
     }
 
     [Fact]
