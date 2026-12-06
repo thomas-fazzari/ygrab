@@ -28,7 +28,6 @@ public static class TitleText
     private const char APOSTROPHE = '\'';
     private const char HYPHEN = '-';
     private const char UNDERSCORE = '_';
-    private const char CLOSING_PARENTHESIS = ')';
 
     private static readonly string[] _creditPrefixes = ["feat. ", "feat ", "ft. ", "ft ", "with "];
     private static readonly SearchValues<char> _openers = SearchValues.Create("([");
@@ -134,22 +133,15 @@ public static class TitleText
         return end >= 0 && fromOpener.Slice(1, end).ContainsAny(_editionWords) ? end + 2 : 0;
     }
 
-    // "(Album Version" takes everything up to its closing bracket and one more parenthesis, which
-    // covers "(Album Version (Explicit))"
+    // "(Album Version (Explicit))" leaves its last parenthesis, which Normalize drops with the
+    // other punctuation
     private static int VersionNoteLength(ReadOnlySpan<char> fromOpener)
     {
         var note = fromOpener[1..];
         if (note.StartsWith(ALBUM_VERSION_NOTE, StringComparison.OrdinalIgnoreCase))
         {
-            var length = 1 + ALBUM_VERSION_NOTE.Length;
-            var end = fromOpener[length..].IndexOfAny(_closers);
-            if (end < 0)
-                return fromOpener.Length;
-
-            length += end + 1;
-            return length < fromOpener.Length && fromOpener[length] == CLOSING_PARENTHESIS
-                ? length + 1
-                : length;
+            var end = note.IndexOfAny(_closers);
+            return end < 0 ? fromOpener.Length : end + 2;
         }
 
         var closing = 1 + EXPLICIT_NOTE.Length;
