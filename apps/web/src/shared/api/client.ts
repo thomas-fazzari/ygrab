@@ -2,7 +2,6 @@ import { match } from "ts-pattern";
 import * as v from "valibot";
 
 import {
-  CooldownSchema,
   NoContentSchema,
   parseJsonWith,
   ProblemSchema,
@@ -94,7 +93,6 @@ export const retryJob = (id: JobId) => request("POST", `/jobs/${id}/retry`, NoCo
 export const moveJob = (id: JobId, before: JobId | null) =>
   request("POST", `/jobs/${id}/move`, NoContentSchema, { before });
 export const removeJob = (id: JobId) => request("DELETE", `/jobs/${id}`, NoContentSchema);
-export const getCooldown = () => request("GET", "/cooldown", CooldownSchema);
 export const endCooldown = () => request("DELETE", "/cooldown", NoContentSchema);
 export const getStatus = () => request("GET", "/status", StatusSchema);
 

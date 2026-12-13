@@ -9,6 +9,7 @@ import { TimestampSchema } from "@/shared/api/schemas.ts";
 import type { Cooldown, Job } from "@/shared/api/schemas.ts";
 import { formatBytes } from "@/shared/bytes.ts";
 import { formatClock } from "@/shared/clock.ts";
+import { pausedUntil } from "@/shared/jobs/cooldown.ts";
 import type { JobFeed } from "@/shared/jobs/jobFeed.ts";
 import { nameOf } from "@/shared/jobs/jobNames.ts";
 import { coverOf, missingTracksText } from "@/shared/jobs/jobView.ts";
@@ -168,8 +169,8 @@ const jobFact = (job: NotifiedJob) =>
     .exhaustive();
 
 function cooldownItem(previous: Cooldown | null, cooldown: Cooldown): NotificationItem | null {
-  const { until } = cooldown;
-  if (until === null || until === previous?.until || Date.parse(until) <= Date.now()) {
+  const until = pausedUntil(cooldown, Date.now());
+  if (until === null || until === previous?.until) {
     return null;
   }
   return {

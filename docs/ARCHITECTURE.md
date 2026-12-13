@@ -20,7 +20,7 @@ flowchart TB
 
 The edges are enforced by the `apps/server/eng/BannedSymbols.*.txt` files and architecture tests.
 
-Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite. The job runner and the SQLite writer live in the Host.
+Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite.
 
 ## Conventions
 

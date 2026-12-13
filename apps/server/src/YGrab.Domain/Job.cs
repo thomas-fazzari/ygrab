@@ -306,13 +306,7 @@ public sealed record Job
             throw Wrong(nameof(CompleteTrack));
         }
 
-        var tracked = resolved.Mark(index, TrackState.Done, error: null);
-        return this with
-        {
-            Work = audio with { Resolved = tracked },
-            Attempt = 0,
-            Percent = Math.Max(Percent, tracked.PercentAt(0)),
-        };
+        return WithTracks(audio, resolved.Mark(index, TrackState.Done, error: null));
     }
 
     public Job Fail(RemoteFailure failure, DateTimeOffset now)
@@ -465,17 +459,19 @@ public sealed record Job
             refused ? TrackState.Refused : TrackState.Missing,
             reason
         );
-        var missing = this with
-        {
-            State = new JobState.Downloading(),
-            Work = audio with { Resolved = tracked },
-            Attempt = 0,
-            Percent = Math.Max(Percent, tracked.PercentAt(0)),
-        };
+        var missing = WithTracks(audio, tracked);
         return refused && RefusedTwice(tracked, index)
             ? missing.Failed(REFUSED_MESSAGE, now)
             : missing;
     }
+
+    private Job WithTracks(JobWork.Audio audio, JobRelease tracked) =>
+        this with
+        {
+            Work = audio with { Resolved = tracked },
+            Attempt = 0,
+            Percent = Math.Max(Percent, tracked.PercentAt(0)),
+        };
 
     private static bool RefusedTwice(JobRelease tracked, int index) =>
         index > 0

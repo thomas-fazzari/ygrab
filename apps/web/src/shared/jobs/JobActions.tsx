@@ -29,41 +29,44 @@ interface JobActionsProps {
   readonly onFailure: (failure: ActionFailure | null) => void;
 }
 
-interface JobAction {
+interface StepFailure {
   readonly verb: string;
-  readonly send: (job: Job) => Promise<ApiResult<unknown>>;
+  readonly text: string;
 }
+
+type JobAction = (job: Job) => Promise<StepFailure | null>;
 
 type FocusTarget = (card: HTMLElement) => Element | null;
 
 type Run = (jobAction: JobAction, focusTarget: FocusTarget) => void;
 
-const DOWNLOAD_AGAIN: JobAction = {
-  verb: "download",
-  send: (job) =>
-    startJob({
-      link: job.url,
-      mode: job.mode,
-      quality: job.quality ?? DEFAULT_QUALITY,
-      force: true,
-    }),
+const failureIn = (verb: string, result: ApiResult<unknown>): StepFailure | null => {
+  const text = failureOf(result);
+  return text === null ? null : { verb, text };
 };
 
-const RETRY: JobAction = { verb: "retry", send: (job) => retryJob(job.id) };
-const REMOVE: JobAction = { verb: "remove", send: (job) => removeJob(job.id) };
+const step =
+  (verb: string, send: (job: Job) => Promise<ApiResult<unknown>>): JobAction =>
+  async (job) =>
+    failureIn(verb, await send(job));
+
+const DOWNLOAD_AGAIN = step("download", (job) =>
+  startJob({
+    link: job.url,
+    mode: job.mode,
+    quality: job.quality ?? DEFAULT_QUALITY,
+    force: true,
+  }),
+);
+
+const RETRY = step("retry", (job) => retryJob(job.id));
+const REMOVE = step("remove", (job) => removeJob(job.id));
 
 // The failed job goes once the audio download starts or already exists
-const FALL_BACK_TO_VIDEO: JobAction = {
-  verb: "download the audio of",
-  send: async (job) => {
-    const started = await startJob({
-      link: job.url,
-      mode: "video",
-      quality: "audio",
-      force: false,
-    });
-    return started.kind === "ok" || previousIdOf(started) !== null ? removeJob(job.id) : started;
-  },
+const FALL_BACK_TO_VIDEO: JobAction = async (job) => {
+  const started = await startJob({ link: job.url, mode: "video", quality: "audio", force: false });
+  const failure = previousIdOf(started) === null ? failureIn("download the audio of", started) : null;
+  return failure ?? REMOVE(job);
 };
 
 const restartOf = (job: Job) =>
@@ -95,14 +98,13 @@ function createJobAction(props: JobActionsProps, cardOf: () => HTMLElement | nul
     const target = focusTargetOf(card, focusTarget);
     setSending(true);
     const { job } = props;
-    const result = await jobAction.send(job);
+    const failure = await jobAction(job);
     yield;
-    const text = failureOf(result);
-    props.onFailure(text === null ? null : { state: job.state, text });
-    if (text !== null) {
-      notifyError(`Cannot ${jobAction.verb} ${nameOf(job)}`, text);
+    props.onFailure(failure === null ? null : { state: job.state, text: failure.text });
+    if (failure !== null) {
+      notifyError(`Cannot ${failure.verb} ${nameOf(job)}`, failure.text);
     }
-    if (text === null && target instanceof HTMLElement && focusLost(card)) {
+    if (failure === null && target instanceof HTMLElement && focusLost(card)) {
       target.focus();
     }
   });

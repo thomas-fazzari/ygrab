@@ -1,6 +1,6 @@
 import type * as v from "valibot";
 
-import { API_PREFIX, getCooldown, HTTP_UNAUTHORIZED } from "./client.ts";
+import { API_PREFIX, getSession, HTTP_UNAUTHORIZED } from "./client.ts";
 import {
   CooldownSchema,
   JobRemovedSchema,
@@ -260,7 +260,7 @@ function reconnecting<TSchemas extends EventSchemas<TSchemas>>(
 
 // A refused session ends the stream for good, since `request` already sent the page to the login
 async function isSignedIn(): Promise<boolean> {
-  const result = await getCooldown();
+  const result = await getSession();
   return result.kind !== "problem" || result.status !== HTTP_UNAUTHORIZED;
 }
 

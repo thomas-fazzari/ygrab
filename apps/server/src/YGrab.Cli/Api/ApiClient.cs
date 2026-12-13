@@ -133,12 +133,9 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
 
         using (response)
         {
-            var value = await response.Content.ReadFromJsonAsync(info, cancellationToken);
-            return value is null
-                ? ApiResult<T>.Fail(
-                    new ApiFailure.Rejected((int)response.StatusCode, Problem: null)
-                )
-                : ApiResult<T>.Ok(value);
+            return ApiResult<T>.Ok(
+                await RequiredJson.ReadAsync(response.Content, info, cancellationToken)
+            );
         }
     }
 
