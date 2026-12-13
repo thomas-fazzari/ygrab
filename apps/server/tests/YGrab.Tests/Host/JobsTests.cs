@@ -56,7 +56,7 @@ public sealed class JobsTests
         """{"link":"x","mode":"video"}""",
         "Video mode takes a link to one YouTube video. An album downloads as music."
     )]
-    [InlineData(null, "The limit is not between 1 and the maximum.")]
+    [InlineData(null, "The finished limit is not between 1 and the maximum.")]
     public async Task An_invalid_input_answers_a_400_validation_problem(
         string? body,
         string message
@@ -67,7 +67,7 @@ public sealed class JobsTests
         using var request = body is null
             ? new HttpRequestMessage(
                 HttpMethod.Get,
-                new Uri($"{HostFactory.JobsUrl}?limit=0", UriKind.Relative)
+                new Uri($"{HostFactory.JobsUrl}?finishedLimit=0", UriKind.Relative)
             )
             : new HttpRequestMessage(HttpMethod.Post, HostFactory.JobsUrl);
         if (body is not null)

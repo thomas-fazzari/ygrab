@@ -69,6 +69,8 @@ public sealed record Job
 
     public bool CanRetry => State is JobState.Failed or JobState.Incomplete;
 
+    public bool IsLive => State is JobState.WithFile or not JobState.Finished;
+
     public bool CanMove => State is JobState.Queued;
 
     public bool CanFallBackToVideo =>
@@ -195,7 +197,7 @@ public sealed record Job
     public bool Covers(JobRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Counts
+        return IsLive
             && (Request, request) switch
             {
                 (JobRequest.Audio, JobRequest.Audio { Link: var link }) => Link is TrackLink
@@ -227,7 +229,7 @@ public sealed record Job
     {
         ArgumentNullException.ThrowIfNull(resolved);
 
-        if (!Counts || Request is not JobRequest.Audio || resolved.Request is not JobRequest.Audio)
+        if (!IsLive || Request is not JobRequest.Audio || resolved.Request is not JobRequest.Audio)
             return false;
 
         return Link is TrackLink
@@ -479,8 +481,6 @@ public sealed record Job
             Percent = resolved?.PercentAt(0) ?? (kept is null ? 0 : JobRelease.FINISHED_PERCENT),
         };
     }
-
-    private bool Counts => State is JobState.WithFile or not JobState.Finished;
 
     private JobRequest.Video? PendingVideo =>
         State is JobState.Downloading && KeptVideo is null ? Request as JobRequest.Video : null;

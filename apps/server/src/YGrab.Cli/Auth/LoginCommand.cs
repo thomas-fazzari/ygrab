@@ -11,8 +11,6 @@ namespace YGrab.Cli.Auth;
 
 internal sealed class LoginCommand : Command
 {
-    private const int CHECK_LIMIT = 1;
-
     private readonly CliSession _session;
 
     private readonly Argument<Uri> _url = new("url")
@@ -36,8 +34,7 @@ internal sealed class LoginCommand : Command
         if (string.IsNullOrWhiteSpace(token))
             return _session.Reporter.Usage("The token is empty.");
 
-        var checkedToken = await new ApiClient(_session.Http, url, token).ListJobsAsync(
-            CHECK_LIMIT,
+        var checkedToken = await new ApiClient(_session.Http, url, token).GetCooldownAsync(
             cancellationToken
         );
         if (!checkedToken.TryGetValue(out _, out var failure))

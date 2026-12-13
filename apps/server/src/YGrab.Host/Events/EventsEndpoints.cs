@@ -66,7 +66,7 @@ internal static class EventsEndpoints
 
         var jobs = (
             await listJobs.HandleAsync(
-                new ListJobs.ListJobsRequest(ListJobs.MAX_LIMIT),
+                new ListJobs.ListJobsRequest(ListJobs.MAX_FINISHED_LIMIT),
                 cancellationToken
             )
         ) switch

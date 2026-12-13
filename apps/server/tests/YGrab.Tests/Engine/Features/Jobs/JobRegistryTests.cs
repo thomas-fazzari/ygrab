@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Fazzari
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using YGrab.Domain;
 using YGrab.Engine;
 using YGrab.Engine.Jobs;
 using YGrab.Tests.Fakes;
@@ -34,22 +35,23 @@ public sealed class JobRegistryTests
     }
 
     [Fact]
-    public void An_empty_registry_loads_and_the_list_gives_the_newest_jobs_first()
+    public void The_list_keeps_every_live_job_and_only_the_jobs_that_finished_last()
     {
         var rig = new JobRig(Samples.Release(1));
         var later = TestTime.Start.AddMinutes(1);
-        var oldest = Samples.Queued(Samples.AlbumLink());
-        var first = Samples.Queued(Samples.AlbumLink(), now: later);
-        var second = Samples.Queued(Samples.AlbumLink(), now: later);
+        var queued = Samples.Queued(Samples.AlbumLink());
+        var ready = Samples.Ready(Samples.Release(1));
+        var failedFirst = Fail(Samples.Queued(Samples.AlbumLink(), now: later), later);
+        var failedLast = Fail(Samples.Queued(Samples.AlbumLink()), later.AddMinutes(1));
 
-        rig.Jobs.Load([]);
-        var empty = rig.Jobs.List(10);
-        rig.Jobs.Load([oldest, first, second]);
+        rig.Jobs.Load([queued, ready, failedFirst, failedLast]);
 
-        empty.Should().BeEmpty();
-        rig.Jobs.List(2)
+        rig.Jobs.List(1)
             .Select(job => job.Id)
             .Should()
-            .Equal(new[] { first.Id, second.Id }.OrderDescending());
+            .BeEquivalentTo([queued.Id, ready.Id, failedLast.Id]);
     }
+
+    private static Job Fail(Job queued, DateTimeOffset now) =>
+        queued.Resume(now).Fail(new RemoteFailure.Unavailable("gone"), now);
 }

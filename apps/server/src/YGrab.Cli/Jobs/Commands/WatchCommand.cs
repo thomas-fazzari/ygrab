@@ -32,6 +32,9 @@ internal sealed class WatchCommand : ApiCommand
         if (!found.TryGetValue(out var job, out var failure))
             return reporter.Report(failure);
 
+        if (job.FinishedAt is not null)
+            return JobView.Conclude(reporter, job);
+
         return await FollowProgress.UntilFinishedAsync(
             reporter,
             api,
@@ -45,12 +48,7 @@ internal sealed class WatchCommand : ApiCommand
     {
         try
         {
-            var followed = await FollowProgress.RunAsync(
-                Reporter.Output,
-                api,
-                watched: null,
-                cancellationToken
-            );
+            var followed = await FollowProgress.AllAsync(Reporter.Output, api, cancellationToken);
             return followed.TryGetValue(out _, out var failure)
                 ? ExitCodes.OK
                 : Reporter.Report(failure);

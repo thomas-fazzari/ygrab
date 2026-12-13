@@ -24,7 +24,10 @@ internal static class JobIds
         CancellationToken cancellationToken
     )
     {
-        var listed = await api.ListJobsAsync(limit: null, cancellationToken);
+        if (Guid.TryParse(text, out var id))
+            return await GetAsync(api, id, text, cancellationToken);
+
+        var listed = await api.ListJobsAsync(cancellationToken);
         return listed.TryGetValue(out var jobs, out var failure)
             ? Resolve(text, jobs)
             : ApiResult<JobDto>.Fail(failure);
@@ -40,13 +43,30 @@ internal static class JobIds
             .ToList();
         return matches.Count switch
         {
-            0 => ApiResult<JobDto>.Fail(new ApiFailure.Unresolved($"No job matches '{text}'.")),
+            0 => NoMatch(text),
             1 => ApiResult<JobDto>.Ok(matches[0]),
             _ => ApiResult<JobDto>.Fail(
                 new ApiFailure.Unresolved($"'{text}' matches {matches.Count} jobs, add characters.")
             ),
         };
     }
+
+    private static async Task<ApiResult<JobDto>> GetAsync(
+        ApiClient api,
+        Guid id,
+        string text,
+        CancellationToken cancellationToken
+    )
+    {
+        var found = await api.GetJobAsync(id, cancellationToken);
+        if (!found.TryGetValue(out _, out var failure) && failure.IsNotFound)
+            return NoMatch(text);
+
+        return found;
+    }
+
+    private static ApiResult<JobDto> NoMatch(string text) =>
+        ApiResult<JobDto>.Fail(new ApiFailure.Unresolved($"No job matches '{text}'."));
 
     private static string Hex(Guid id) => id.ToString("N", CultureInfo.InvariantCulture);
 }
