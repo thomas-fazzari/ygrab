@@ -13,6 +13,8 @@ internal sealed class InMemoryJobStore : IJobStore
 {
     public Dictionary<JobId, Job> Jobs { get; } = [];
 
+    public Action? Saving { get; set; }
+
     public Cooldown Cooldown { get; set; } = Cooldown.None;
 
     public ValueTask<JobSnapshot> LoadAsync(CancellationToken cancellationToken) =>
@@ -26,6 +28,10 @@ internal sealed class InMemoryJobStore : IJobStore
 
     public ValueTask SaveAsync(Func<Job?> current, CancellationToken cancellationToken)
     {
+        Saving?.Invoke();
+        if (cancellationToken.IsCancellationRequested)
+            return ValueTask.FromCanceled(cancellationToken);
+
         if (current() is { } job && Jobs.ContainsKey(job.Id))
             Jobs[job.Id] = job;
 
