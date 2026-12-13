@@ -36,6 +36,33 @@ public sealed class ExpireJobsTests
     }
 
     [Fact]
+    public async Task A_retry_while_the_sweep_deletes_the_folder_is_refused()
+    {
+        var retention = TimeSpan.FromDays(7);
+        var release = Samples.Release(2);
+        var rig = new JobRig(release);
+        var failed = Samples.Downloading(release).Abort("broken", TestTime.Start);
+        rig.Jobs.Load([failed]);
+        rig.Time.Advance(retention + TimeSpan.FromMinutes(1));
+        Task<RetryJob.RetryJobOutcome>? retry = null;
+        rig.Output.Deleting = id =>
+            retry = rig
+                .Retry.HandleAsync(
+                    new RetryJob.RetryJobRequest(id),
+                    TestContext.Current.CancellationToken
+                )
+                .AsTask();
+
+        await rig.Expire.HandleAsync(
+            new ExpireJobs.ExpireJobsRequest(new Retention(retention, retention, _history)),
+            TestContext.Current.CancellationToken
+        );
+
+        (await retry!).Value.Should().BeOfType<RetryJob.NotRetryable>();
+        rig.Jobs.Get(failed.Id)!.State.Should().BeOfType<JobState.Failed>();
+    }
+
+    [Fact]
     public async Task A_video_job_expires_after_its_own_retention()
     {
         var videoRetention = TimeSpan.FromDays(2);

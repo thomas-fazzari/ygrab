@@ -17,6 +17,8 @@ internal sealed class FakeJobOutput : IJobOutput
 
     public List<ReleaseDetails?> Packaged { get; } = [];
 
+    public Action<JobId>? Deleting { get; set; }
+
     public ValueTask<PackagedFile> PackageAsync(
         Job job,
         Cover? cover,
@@ -33,6 +35,7 @@ internal sealed class FakeJobOutput : IJobOutput
 
     public void Delete(JobId jobId)
     {
+        Deleting?.Invoke(jobId);
         if (FailingDeletes.Contains(jobId))
             throw new IOException("The folder is locked.");
 

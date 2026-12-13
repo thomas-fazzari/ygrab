@@ -9,14 +9,8 @@ namespace YGrab.Engine.Jobs;
 /// The job keeps the files that it still holds, and a track whose file is gone downloads again.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The registry applies the change under its lock, so a second call or a sweep between the check
-/// and the change gives <see cref="NotRetryable"/>.
-/// </para>
-/// <para>
 /// Unless the job forces its link, a retry refuses a link that another job covers since the job
 /// failed.
-/// </para>
 /// </remarks>
 public static class RetryJob
 {
@@ -45,23 +39,16 @@ public static class RetryJob
             if (jobs.Get(request.Id) is not { } job)
                 return new NotFound();
 
-            if (!job.CanRetry)
-                return new NotRetryable();
-
-            if (jobs.FindCover(job) is { } previous)
-                return new AlreadyGrabbed(previous);
-
             var gone = Gone(job);
-            var retried = false;
-            Job? updated;
+            RetryJobOutcome outcome = new NotFound();
             try
             {
-                updated = await jobs.UpdateAsync(
+                await jobs.UpdateAsync(
                     job.Id,
                     current =>
                     {
-                        retried = current.CanRetry;
-                        return retried ? current.Retry(gone) : current;
+                        outcome = Check(current);
+                        return outcome is Retried ? current.Retry(gone) : current;
                     },
                     cancellationToken
                 );
@@ -69,14 +56,21 @@ public static class RetryJob
             finally
             {
                 // The job is queued in memory even when its save fails, so the runner must wake
-                if (retried)
+                if (outcome is Retried)
                     signal.Ring();
             }
 
-            if (updated is null)
-                return new NotFound();
+            return outcome;
+        }
 
-            return retried ? new Retried() : new NotRetryable();
+        private RetryJobOutcome Check(Job job)
+        {
+            if (!job.CanRetry || jobs.IsReserved(job.Id))
+                return new NotRetryable();
+
+            return jobs.FindCover(job) is { } previous
+                ? new AlreadyGrabbed(previous)
+                : new Retried();
         }
 
         private HashSet<VideoId> Gone(Job job) =>

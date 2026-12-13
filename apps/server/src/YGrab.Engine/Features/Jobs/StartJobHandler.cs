@@ -77,10 +77,9 @@ public static class StartJob
                 jobs.NextRank(),
                 now
             );
-            if (jobs.FindCover(job) is { } previous)
+            if (await jobs.AdmitAsync(job, cancellationToken) is { } previous)
                 return new AlreadyGrabbed(previous);
 
-            await jobs.AddAsync(job, cancellationToken);
             signal.Ring();
             return new Started(job.Id);
         }
