@@ -47,9 +47,9 @@ internal sealed class InMemoryJobStore : IJobStore
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask SaveAsync(Cooldown cooldown, CancellationToken cancellationToken)
+    public ValueTask SaveAsync(Func<Cooldown> current, CancellationToken cancellationToken)
     {
-        Cooldown = cooldown;
+        Cooldown = current();
         return ValueTask.CompletedTask;
     }
 }

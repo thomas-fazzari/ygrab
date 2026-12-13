@@ -45,6 +45,26 @@ public sealed class AdvanceJobsTests
     }
 
     [Fact]
+    public async Task A_rate_limit_that_comes_back_during_a_shutdown_still_saves_the_cooldown()
+    {
+        var rig = new JobRig(Samples.Release(TRACK_COUNT));
+        rig.Audio.Script(new RemoteFailure.RateLimited("429"));
+        await rig.Start.HandleAsync(new StartJob.StartJobRequest(Samples.ALBUM_URL), Cancellation);
+        await rig.AdvanceAsync(steps: 1);
+        rig.Audio.WaitAfterNextDownload();
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+
+        var step = rig.Advance.HandleAsync(new AdvanceJobs.AdvanceJobsRequest(), stopping.Token);
+        await rig.Audio.Waiting;
+        await stopping.CancelAsync();
+        rig.Audio.Release();
+
+        var finish = async () => await step;
+        await finish.Should().ThrowAsync<OperationCanceledException>();
+        rig.Store.Cooldown.IsActiveAt(rig.Time.GetUtcNow()).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Ending_the_cooldown_resumes_the_jobs_and_keeps_its_strikes()
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));

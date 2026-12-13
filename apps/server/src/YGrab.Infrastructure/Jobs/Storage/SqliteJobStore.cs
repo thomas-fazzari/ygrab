@@ -107,17 +107,21 @@ internal sealed class SqliteJobStore(SqliteDatabase database, SqliteWriter write
         );
     }
 
-    public async ValueTask SaveAsync(Cooldown cooldown, CancellationToken cancellationToken)
+    public async ValueTask SaveAsync(Func<Cooldown> current, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(cooldown);
+        ArgumentNullException.ThrowIfNull(current);
 
-        var row = new CooldownRow(
-            cooldown.Strikes,
-            cooldown.Until?.ToUnixTimeMilliseconds(),
-            cooldown.Reason
-        );
         await writer.WriteAsync(
-            connection => connection.Execute(UPSERT_COOLDOWN_SQL, row),
+            connection =>
+            {
+                var cooldown = current();
+                var row = new CooldownRow(
+                    cooldown.Strikes,
+                    cooldown.Until?.ToUnixTimeMilliseconds(),
+                    cooldown.Reason
+                );
+                connection.Execute(UPSERT_COOLDOWN_SQL, row);
+            },
             cancellationToken
         );
     }

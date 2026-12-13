@@ -356,6 +356,23 @@ public static partial class AdvanceJobs
         {
             run.Fail(YGrabTelemetry.ErrorType(failure));
             var now = timeProvider.GetUtcNow();
+            if (failure is not RemoteFailure.RateLimited)
+                return Pause(await FailJobAsync(job, failure, now, cancellationToken));
+
+            // The cooldown goes first, so a shutdown before the job save still keeps the cooldown
+            var (hit, _) = await cooldown.UpdateAsync(current => current.Hit(failure.Reason, now));
+            LogCooldownStarted(hit.Strikes, hit.Until, failure.Reason);
+            await FailJobAsync(job, failure, now, cancellationToken);
+            return hit.Until is { } until ? new WaitUntil(until, now) : new Stepped();
+        }
+
+        private async ValueTask<Job?> FailJobAsync(
+            Job job,
+            RemoteFailure failure,
+            DateTimeOffset now,
+            CancellationToken cancellationToken
+        )
+        {
             var failed = await jobs.UpdateAsync(
                 job.Id,
                 current => current.Fail(failure, now),
@@ -366,13 +383,7 @@ public static partial class AdvanceJobs
                 failed?.State.GetType().Name ?? REMOVED_STATE,
                 failure.Reason
             );
-
-            if (failure is not RemoteFailure.RateLimited)
-                return Pause(failed);
-
-            var (hit, _) = await cooldown.UpdateAsync(current => current.Hit(failure.Reason, now));
-            LogCooldownStarted(hit.Strikes, hit.Until, failure.Reason);
-            return hit.Until is { } until ? new WaitUntil(until, now) : new Stepped();
+            return failed;
         }
 
         private AdvanceJobsOutcome Pause(Job? job)

@@ -26,7 +26,7 @@ public interface IJobStore
 
     ValueTask DeleteAsync(JobId id, CancellationToken cancellationToken);
 
-    ValueTask SaveAsync(Cooldown cooldown, CancellationToken cancellationToken);
+    ValueTask SaveAsync(Func<Cooldown> current, CancellationToken cancellationToken);
 }
 
 public sealed record JobSnapshot(ImmutableArray<Job> Jobs, Cooldown Cooldown);

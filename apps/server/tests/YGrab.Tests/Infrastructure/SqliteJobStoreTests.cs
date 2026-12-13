@@ -90,7 +90,7 @@ public sealed class SqliteJobStoreTests : IAsyncLifetime
             await _store.InsertAsync(job, TestContext.Current.CancellationToken);
         }
 
-        await _store.SaveAsync(cooldown, TestContext.Current.CancellationToken);
+        await _store.SaveAsync(() => cooldown, TestContext.Current.CancellationToken);
 
         var snapshot = await _store.LoadAsync(TestContext.Current.CancellationToken);
 
