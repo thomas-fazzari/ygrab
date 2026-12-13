@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1
 
+# The SDK version of global.json. With another patch, the implicit ILLink.Tasks
+# reference no longer matches the lock files and the locked restore fails
+ARG DOTNET_SDK
+
 # The .NET and web builds run on the build platform and give the same output for every target
 FROM --platform=$BUILDPLATFORM ghcr.io/jdx/mise:2026.11.8 AS mise-build
 FROM ghcr.io/jdx/mise:2026.11.8 AS mise
@@ -16,7 +20,7 @@ COPY apps/web/ apps/web/
 ARG VERSION=unreleased
 RUN VITE_VERSION="$VERSION" mise exec -- bun run --cwd apps/web build
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS publish
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK} AS publish
 WORKDIR /src
 COPY . .
 COPY --from=web /src/apps/server/src/YGrab.Host/wwwroot apps/server/src/YGrab.Host/wwwroot
