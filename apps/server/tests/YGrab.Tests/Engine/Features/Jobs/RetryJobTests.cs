@@ -79,8 +79,9 @@ public sealed class RetryJobTests
 
         await rig.Retry.HandleAsync(new RetryJob.RetryJobRequest(failed.Id), Cancellation);
 
-        rig.Jobs.Get(failed.Id)!
-            .Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(rig.Jobs.Get(failed.Id)!)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Done, TrackState.Pending, TrackState.Pending);
     }

@@ -98,6 +98,9 @@ internal static class JobRowMapper
     {
         var (kind, linkId, quality) = Describe(job.Request);
         var (status, columns) = Describe(job.State);
+        var audio = job.Work as JobWork.Audio;
+        var resolved = audio?.Resolved;
+        var kept = (job.Work as JobWork.Video)?.Kept;
         return new JobRow(
             GuidBlob.ToBlob(job.Id.Value),
             job.Url.AbsoluteUri,
@@ -108,10 +111,10 @@ internal static class JobRowMapper
             status,
             job.CreatedAt.ToUnixTimeMilliseconds(),
             job.QueueRank,
-            job.Release is { } release ? SerializeRelease(release) : null,
-            job.Resolved is null ? null : SerializeTracks(job.Tracks),
-            job.KeptVideo?.Title,
-            job.KeptVideo?.Channel,
+            resolved is null ? null : SerializeRelease(resolved.Release),
+            resolved is null ? null : SerializeTracks(resolved.Tracks),
+            kept?.Title,
+            kept?.Channel,
             job.Attempt,
             columns.RetryAt?.ToUnixTimeMilliseconds(),
             columns.Error,
@@ -119,7 +122,7 @@ internal static class JobRowMapper
             columns.FileSize,
             columns.DuplicateOf is { } duplicate ? GuidBlob.ToBlob(duplicate.Value) : null,
             columns.FinishedAt?.ToUnixTimeMilliseconds(),
-            job.EnrichmentFailure is { } failure ? _enrichmentFailures.Code(failure) : null
+            audio?.EnrichmentFailure is { } failure ? _enrichmentFailures.Code(failure) : null
         );
     }
 
@@ -145,16 +148,34 @@ internal static class JobRowMapper
             : Job.Restore(
                 new JobId(GuidBlob.FromBlob(row.Id)),
                 new Uri(row.Url, UriKind.Absolute),
-                ToRequest(row.LinkKind, row.LinkId, row.Quality),
+                ToWork(row),
                 row.Force == 1,
                 DateTimeOffset.FromUnixTimeMilliseconds(row.CreatedAt),
                 row.QueueRank,
                 state,
-                ToResolved(row.Release, row.Tracks),
-                ToKeptVideo(row.VideoTitle, row.VideoChannel),
-                checked((int)row.Attempt),
-                row.EnrichmentFailure is { } failure ? _enrichmentFailures.Value(failure) : null
+                checked((int)row.Attempt)
             );
+    }
+
+    private static JobWork ToWork(JobRow row)
+    {
+        var request = ToRequest(row.LinkKind, row.LinkId, row.Quality);
+        var resolved = ToResolved(row.Release, row.Tracks);
+        var kept = ToKeptVideo(row.VideoTitle, row.VideoChannel);
+        EnrichmentFailure? failure = row.EnrichmentFailure is { } code
+            ? _enrichmentFailures.Value(code)
+            : null;
+        return request switch
+        {
+            JobRequest.Audio audio when kept is null => new JobWork.Audio(audio, resolved, failure),
+            JobRequest.Video video when resolved is null && failure is null => new JobWork.Video(
+                video,
+                kept
+            ),
+            _ => throw new InvalidOperationException(
+                $"A {row.LinkKind} job row has columns of the other mode."
+            ),
+        };
     }
 
     private static (string Kind, string LinkId, string? Quality) Describe(JobRequest request) =>

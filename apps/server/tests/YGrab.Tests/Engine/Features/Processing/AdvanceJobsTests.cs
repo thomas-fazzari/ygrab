@@ -26,7 +26,9 @@ public sealed class AdvanceJobsTests
         limited.Value.Should().Be(new AdvanceJobs.WaitUntil(until, NotBefore: TestTime.Start));
         var job = rig.Jobs.List(1)[0];
         job.State.Should().BeOfType<JobState.Queued>();
-        job.Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(job)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Done, TrackState.Done, TrackState.Pending, TrackState.Pending);
         rig.Cooldown.Current.Until.Should().Be(until);
@@ -149,7 +151,7 @@ public sealed class AdvanceJobsTests
             .Be(
                 new JobState.Ready(FakeJobOutput.FILE_NAME, FakeJobOutput.FILE_SIZE, TestTime.Start)
             );
-        job.EnrichmentFailure.Should().Be(EnrichmentFailure.Unreachable);
+        Samples.AudioOf(job).EnrichmentFailure.Should().Be(EnrichmentFailure.Unreachable);
         rig.Output.Packaged.Should().Equal((ReleaseDetails?)null);
         rig.Cooldown.Current.Should().Be(Cooldown.None);
     }
@@ -171,7 +173,7 @@ public sealed class AdvanceJobsTests
 
         await rig.AdvanceAsync(steps: 1 + TRACK_COUNT + 1);
 
-        rig.Jobs.List(1)[0].EnrichmentFailure.Should().BeNull();
+        Samples.AudioOf(rig.Jobs.List(1)[0]).EnrichmentFailure.Should().BeNull();
         rig.Output.Packaged.Should().Equal(details);
         rig.Enricher.Lookups.Should().ContainSingle();
     }
@@ -190,7 +192,9 @@ public sealed class AdvanceJobsTests
 
         var job = rig.Jobs.List(1)[0];
         job.State.Should().BeOfType<JobState.Queued>();
-        job.Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(job)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Done, TrackState.Pending, TrackState.Pending, TrackState.Pending);
         held.Value.Should().BeOfType<AdvanceJobs.WaitUntil>().Which.At.Should().Be(cooldown.Until);
@@ -208,7 +212,7 @@ public sealed class AdvanceJobsTests
         await rig.AdvanceAsync(steps: 1);
 
         var kept = rig.Jobs.Get(queued.Id)!;
-        kept.KeptVideo.Should().Be(Samples.VideoDetails);
+        kept.Work.Should().BeOfType<JobWork.Video>().Which.Kept.Should().Be(Samples.VideoDetails);
         kept.State.Should().BeOfType<JobState.Downloading>();
 
         await rig.AdvanceAsync(steps: 1);

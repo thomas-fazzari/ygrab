@@ -152,7 +152,7 @@ public static partial class AdvanceJobs
                         run,
                         cancellationToken
                     ),
-                    JobStep.Package => await PackageAsync(current, cancellationToken),
+                    JobStep.Package step => await PackageAsync(current, step, cancellationToken),
                 };
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -271,6 +271,7 @@ public static partial class AdvanceJobs
 
         private async ValueTask<AdvanceJobsOutcome> PackageAsync(
             Job job,
+            JobStep.Package step,
             CancellationToken cancellationToken
         )
         {
@@ -283,12 +284,15 @@ public static partial class AdvanceJobs
             if (packaging is not { State: JobState.Packaging })
                 return new Stepped();
 
-            var (file, enrichmentFailure) = packaging.Request switch
+            var (file, enrichmentFailure) = step switch
             {
-                JobRequest.Video video => (PackageVideo(packaging, video.VideoId), null),
-                JobRequest.Audio audio => await PackageAudioAsync(
-                    packaging,
-                    audio.Link,
+                JobStep.Package.Video video => (
+                    output.PackageVideo(job.Id, video.Request.VideoId, video.Kept),
+                    null
+                ),
+                JobStep.Package.Audio audio => await PackageAudioAsync(
+                    job.Id,
+                    audio,
                     cancellationToken
                 ),
             };
@@ -306,24 +310,23 @@ public static partial class AdvanceJobs
         private async ValueTask<(
             PackagedFile File,
             EnrichmentFailure? EnrichmentFailure
-        )> PackageAudioAsync(Job job, MusicLink link, CancellationToken cancellationToken)
+        )> PackageAudioAsync(
+            JobId jobId,
+            JobStep.Package.Audio step,
+            CancellationToken cancellationToken
+        )
         {
-            var release = job.Release
-                ?? throw new InvalidOperationException($"Job {job.Id} has no release to package.");
-            var tracks = job
-                .Tracks.Where(track => track.State is TrackState.Done)
+            var release = step.Resolved.Release;
+            var tracks = step
+                .Resolved.Tracks.Where(track => track.State is TrackState.Done)
                 .Select(track => track.Track)
                 .ToImmutableArray();
             var cover = await covers.FetchAsync(release.CoverUrl, cancellationToken);
-            var (details, enrichmentFailure) = await EnrichAsync(
-                job.Id,
-                release,
-                cancellationToken
-            );
+            var (details, enrichmentFailure) = await EnrichAsync(jobId, release, cancellationToken);
             var lyrics = await FindLyricsAsync(release, tracks, cancellationToken);
-            var layout = link is TrackLink ? AudioLayout.Track : AudioLayout.Album;
+            var layout = step.Request.Link is TrackLink ? AudioLayout.Track : AudioLayout.Album;
             var file = await output.PackageAudioAsync(
-                job.Id,
+                jobId,
                 new AudioPackage(release, tracks, layout, cover, details, lyrics),
                 cancellationToken
             );
@@ -348,15 +351,6 @@ public static partial class AdvanceJobs
 
             metrics.RecordEnrichment(outcome.Failure);
             return outcome;
-        }
-
-        private PackagedFile PackageVideo(Job job, VideoId videoId)
-        {
-            var info = job.KeptVideo
-                ?? throw new InvalidOperationException(
-                    $"Job {job.Id} has no kept video to package."
-                );
-            return output.PackageVideo(job.Id, videoId, info);
         }
 
         private async ValueTask<ImmutableDictionary<int, TrackLyrics>> FindLyricsAsync(

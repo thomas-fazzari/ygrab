@@ -74,17 +74,16 @@ public static class RetryJob
         }
 
         private HashSet<VideoId> Gone(Job job) =>
-            job.Request switch
+            job.Work switch
             {
-                JobRequest.Video video when videos.FindKept(job.Id, video.VideoId) is null =>
+                JobWork.Video { Request.VideoId: var videoId }
+                    when videos.FindKept(job.Id, videoId) is null => [videoId],
+                JobWork.Video => [],
+                JobWork.Audio { Resolved: null } => [],
+                JobWork.Audio { Resolved.Tracks: var tracks } =>
                 [
-                    video.VideoId,
-                ],
-                JobRequest.Video => [],
-                JobRequest.Audio =>
-                [
-                    .. job
-                        .Tracks.Where(track =>
+                    .. tracks
+                        .Where(track =>
                             track.State is TrackState.Done
                             && !audio.IsDownloaded(job.Id, track.Track.VideoId)
                         )

@@ -14,5 +14,10 @@ public closed record JobStep
 
     public sealed record DownloadVideo(JobRequest.Video Video) : JobStep;
 
-    public sealed record Package : JobStep;
+    public closed record Package : JobStep
+    {
+        public sealed record Audio(JobRequest.Audio Request, JobRelease Resolved) : Package;
+
+        public sealed record Video(JobRequest.Video Request, VideoInfo Kept) : Package;
+    }
 }
