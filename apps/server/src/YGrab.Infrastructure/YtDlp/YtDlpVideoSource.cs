@@ -15,14 +15,6 @@ namespace YGrab.Infrastructure.YtDlp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// yt-dlp picks the best format within the resolution cap, and ffmpeg only merges or remuxes
-/// it. The container is MP4 when the codecs allow it, otherwise MKV.
-/// </para>
-/// <para>
-/// <see cref="VideoQuality.Audio"/> keeps the best audio stream as it is, with the format of
-/// <see cref="YtDlpAudioSource"/>.
-/// </para>
-/// <para>
 /// yt-dlp prints the title and the channel. A video without a title gets its id as title.
 /// </para>
 /// <para>
@@ -42,20 +34,9 @@ internal sealed class YtDlpVideoSource(YtDlpRunner runner, IOptions<StorageOptio
 
     internal static readonly TimeSpan VideoTimeout = TimeSpan.FromHours(3);
 
-    // The drc formats have their dynamic range compressed
-    private const string FORMAT = "bv*+ba[format_id!*=drc]/bv*+ba/b";
-    private const string MERGE_FORMATS = "mp4/mkv";
-    private const string REMUX_FORMATS = "mp4>mp4/mkv";
     private const string THUMBNAIL_FORMAT = "jpg";
     private const string PROGRESS_DELTA = "1";
     private const string LIVE_FILTER = "!is_live";
-
-    // The resolution is the smaller dimension, so a vertical short has its resolution cap too
-    private const string SORT_P720 = "res:720,fps,ext";
-    private const string SORT_P1080 = "res:1080,fps,ext";
-    private const string SORT_P1440 = "res:1440,fps,ext";
-    private const string SORT_P2160 = "res:2160,fps,ext";
-    private const string SORT_BEST = "res,fps,ext";
 
     private const string INFO_TAG = "info";
     private const string LIVE_TAG = "live";
@@ -82,16 +63,10 @@ internal sealed class YtDlpVideoSource(YtDlpRunner runner, IOptions<StorageOptio
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(videoId);
-        ArgumentNullException.ThrowIfNull(progress);
-
-        var work = storage.Value.WorkDirectory(jobId);
-        var audioOnly = quality is VideoQuality.Audio;
         string[] arguments =
         [
             "--match-filters",
             LIVE_FILTER,
-            .. audioOnly ? YtDlpAudioSource.FormatArguments : VideoFormatArguments(quality),
             "--embed-metadata",
             "--embed-chapters",
             "--embed-thumbnail",
@@ -99,90 +74,34 @@ internal sealed class YtDlpVideoSource(YtDlpRunner runner, IOptions<StorageOptio
             THUMBNAIL_FORMAT,
             "--progress-delta",
             PROGRESS_DELTA,
-            "--progress-template",
-            audioOnly ? YtDlpProgress.AUDIO_TEMPLATE : YtDlpProgress.VIDEO_TEMPLATE,
             "--print",
             $"pre_process:{LIVE_TAG} %(is_live)s",
             "--print",
             $"after_move:{INFO_TAG} %(.{{title,channel}})j",
         ];
-        string? path = null;
-        string? info = null;
-        var live = false;
-        try
-        {
-            var failure = await runner.RunAsync(
-                work,
-                videoId,
-                VideoTimeout,
-                arguments,
-                line =>
-                {
-                    switch (YtDlpRunner.Split(line))
-                    {
-                        case (YtDlpRunner.FILE_TAG, var file):
-                            path = file;
-                            break;
-                        case (INFO_TAG, var json):
-                            info = json;
-                            break;
-                        case (LIVE_TAG, var isLive):
-                            live = isLive is LIVE_TRUE;
-                            break;
-                        case var _ when TryParseProgress(line, audioOnly, out var fraction):
-                            progress(fraction);
-                            break;
-                    }
-                },
-                cancellationToken
-            );
-            if (failure is not null)
-                return failure;
 
-            if (path is null)
-            {
-                return live
-                    ? new RemoteFailure.Unavailable(LIVE_MESSAGE)
-                    : new RemoteFailure.Transient(YtDlpRunner.NO_FILE_MESSAGE);
-            }
+        using var download = await runner.DownloadAsync(
+            jobId,
+            videoId,
+            YtDlpFormat.Video(quality),
+            VideoTimeout,
+            arguments,
+            progress,
+            cancellationToken
+        );
 
-            var video = info is null ? Untitled(videoId) : ParseInfo(info, videoId);
-            await KeepAsync(jobId, videoId, video, path, cancellationToken);
-            return video;
-        }
-        finally
-        {
-            runner.DeleteWork(work);
-        }
+        if (download.NoFile && download.Printed(LIVE_TAG) is LIVE_TRUE)
+            return new RemoteFailure.Unavailable(LIVE_MESSAGE);
+
+        if (download.Failed)
+            return download.Failure;
+
+        var video = download.Printed(INFO_TAG) is { } info
+            ? ParseInfo(info, videoId)
+            : Untitled(videoId);
+        await KeepAsync(jobId, videoId, video, download.File, cancellationToken);
+        return video;
     }
-
-    private static string[] VideoFormatArguments(VideoQuality quality) =>
-        [
-            "--format",
-            FORMAT,
-            "--format-sort",
-            FormatSort(quality),
-            "--merge-output-format",
-            MERGE_FORMATS,
-            "--remux-video",
-            REMUX_FORMATS,
-        ];
-
-    private static string FormatSort(VideoQuality quality) =>
-        quality switch
-        {
-            VideoQuality.P720 => SORT_P720,
-            VideoQuality.P1080 => SORT_P1080,
-            VideoQuality.P1440 => SORT_P1440,
-            VideoQuality.P2160 => SORT_P2160,
-            VideoQuality.Best => SORT_BEST,
-            _ => throw new ArgumentOutOfRangeException(nameof(quality), quality, message: null),
-        };
-
-    private static bool TryParseProgress(string line, bool audioOnly, out double fraction) =>
-        audioOnly
-            ? YtDlpProgress.TryParseAudio(line, out fraction)
-            : YtDlpProgress.TryParseVideo(line, out fraction);
 
     private async ValueTask KeepAsync(
         JobId jobId,

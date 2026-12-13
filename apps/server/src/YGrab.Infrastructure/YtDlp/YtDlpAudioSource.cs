@@ -11,27 +11,10 @@ namespace YGrab.Infrastructure.YtDlp;
 /// <summary>
 /// Runs one yt-dlp process per track.
 /// </summary>
-/// <remarks>
-/// <para>
-/// It keeps the best audio stream as it is: Opus in <c>.opus</c> or AAC in <c>.m4a</c>.
-/// </para>
-/// <para>
-/// yt-dlp writes into the work folder, which is deleted after each run, so a finished download
-/// moves to the tracks folder first, through <see cref="TrackFiles"/>.
-/// </para>
-/// </remarks>
 internal sealed class YtDlpAudioSource(YtDlpRunner runner, IOptions<StorageOptions> storage)
     : IAudioSource
 {
     internal static readonly TimeSpan TrackTimeout = TimeSpan.FromMinutes(10);
-
-    // The drc formats have their dynamic range compressed
-    internal static readonly string[] FormatArguments =
-    [
-        "--format",
-        "ba[format_id!*=drc]/ba",
-        "--extract-audio",
-    ];
 
     public bool IsDownloaded(JobId jobId, VideoId videoId)
     {
@@ -47,50 +30,19 @@ internal sealed class YtDlpAudioSource(YtDlpRunner runner, IOptions<StorageOptio
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(videoId);
-        ArgumentNullException.ThrowIfNull(progress);
+        using var download = await runner.DownloadAsync(
+            jobId,
+            videoId,
+            YtDlpFormat.Audio,
+            TrackTimeout,
+            [],
+            progress,
+            cancellationToken
+        );
+        if (download.Failed)
+            return download.Failure;
 
-        var work = storage.Value.WorkDirectory(jobId);
-        string[] arguments =
-        [
-            .. FormatArguments,
-            "--progress-template",
-            YtDlpProgress.AUDIO_TEMPLATE,
-        ];
-        string? path = null;
-        try
-        {
-            var failure = await runner.RunAsync(
-                work,
-                videoId,
-                TrackTimeout,
-                arguments,
-                line =>
-                {
-                    switch (YtDlpRunner.Split(line))
-                    {
-                        case (YtDlpRunner.FILE_TAG, var file):
-                            path = file;
-                            break;
-                        case var _ when YtDlpProgress.TryParseAudio(line, out var fraction):
-                            progress(fraction);
-                            break;
-                    }
-                },
-                cancellationToken
-            );
-            if (failure is not null)
-                return failure;
-
-            if (path is null)
-                return new RemoteFailure.Transient(YtDlpRunner.NO_FILE_MESSAGE);
-
-            storage.Value.KeepTrackFile(jobId, videoId, path);
-            return new Downloaded();
-        }
-        finally
-        {
-            runner.DeleteWork(work);
-        }
+        storage.Value.KeepTrackFile(jobId, videoId, download.File);
+        return new Downloaded();
     }
 }
