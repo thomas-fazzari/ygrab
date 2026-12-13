@@ -17,7 +17,7 @@ internal sealed class ListCommand(CliSession session)
         CancellationToken cancellationToken
     )
     {
-        var listed = await api.ListJobsAsync(limit: null, cancellationToken);
+        var listed = await api.ListJobsAsync(cancellationToken);
         if (!listed.TryGetValue(out var jobs, out var failure))
             return Reporter.Report(failure);
 

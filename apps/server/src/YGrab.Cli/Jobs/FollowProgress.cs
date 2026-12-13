@@ -11,19 +11,13 @@ namespace YGrab.Cli.Jobs;
 /// <summary>
 /// Shows one progress bar per job while the host works on it.
 /// </summary>
-/// <remarks>
-/// <para>
-/// With <c>watched</c>, it ends when each of those jobs is finished or gone, and returns the
-/// finished ones.
-/// </para>
-/// <para>
-/// Without <c>watched</c>, it shows every unfinished job until the token is cancelled.
-/// </para>
-/// </remarks>
 internal static class FollowProgress
 {
     private const int FULL_PERCENT = 100;
 
+    /// <summary>
+    /// Follows the jobs until each one is finished or gone, then concludes each finished one.
+    /// </summary>
     /// <returns>The highest exit code of the stream, of a removed job and of <paramref name="conclude"/>.</returns>
     public static async Task<int> UntilFinishedAsync(
         Reporter reporter,
@@ -33,8 +27,9 @@ internal static class FollowProgress
         CancellationToken cancellationToken
     )
     {
-        var followed = await RunAsync(reporter.Output, api, ids.ToHashSet(), cancellationToken);
-        if (!followed.TryGetValue(out var finished, out var failure))
+        var watched = new WatchedJobs(ids);
+        var followed = await FollowAsync(reporter.Output, api, watched, cancellationToken);
+        if (!followed.TryGetValue(out _, out var failure))
             return reporter.Report(failure);
 
         var exit = ExitCodes.OK;
@@ -42,7 +37,7 @@ internal static class FollowProgress
         {
             exit = Math.Max(
                 exit,
-                finished.TryGetValue(id, out var job)
+                watched.FinishedJob(id) is { } job
                     ? await conclude(job)
                     : reporter.Fail($"{JobIds.Short(id)} was removed")
             );
@@ -51,15 +46,23 @@ internal static class FollowProgress
         return exit;
     }
 
-    public static async Task<ApiResult<ImmutableDictionary<Guid, JobDto>>> RunAsync(
+    /// <summary>
+    /// Shows every unfinished job until the token is cancelled or the stream is lost.
+    /// </summary>
+    public static Task<ApiResult<None>> AllAsync(
         IAnsiConsole console,
         ApiClient api,
-        IReadOnlySet<Guid>? watched,
+        CancellationToken cancellationToken
+    ) => FollowAsync(console, api, new AllJobs(), cancellationToken);
+
+    private static async Task<ApiResult<None>> FollowAsync(
+        IAnsiConsole console,
+        ApiClient api,
+        IFollowedJobs followed,
         CancellationToken cancellationToken
     )
     {
-        var finished = new Dictionary<Guid, JobDto>();
-        ApiFailure? lost = null;
+        var result = ApiResult<None>.Ok(default);
         await console
             .Progress()
             .Columns(
@@ -69,80 +72,170 @@ internal static class FollowProgress
             )
             .StartAsync(async context =>
             {
-                var bars = new Dictionary<Guid, ProgressTask>();
-                var gone = new HashSet<Guid>();
+                var bars = new Bars(context, followed.StartsBar);
                 await foreach (var update in JobEvents.SubscribeAsync(api, cancellationToken))
                 {
-                    switch (update)
+                    if (
+                        await ApplyAsync(api, bars, followed, update, cancellationToken) is { } lost
+                    )
                     {
-                        case JobUpdate.Snapshot(var jobs):
-                            foreach (var job in jobs)
-                            {
-                                Show(context, bars, finished, watched, job);
-                            }
-
-                            var listed = jobs.Select(job => job.Id).ToHashSet();
-                            gone.UnionWith(
-                                watched?.Where(id =>
-                                    !listed.Contains(id) && !finished.ContainsKey(id)
-                                )
-                                    ?? []
-                            );
-                            break;
-                        case JobUpdate.Changed(var job):
-                            Show(context, bars, finished, watched, job);
-                            break;
-                        case JobUpdate.Removed(var id):
-                            gone.Add(id);
-                            Stop(bars, id);
-                            break;
-                        case JobUpdate.Lost(var failure):
-                            lost = failure;
-                            return;
+                        result = ApiResult<None>.Fail(lost);
+                        return;
                     }
 
-                    if (watched?.All(id => finished.ContainsKey(id) || gone.Contains(id)) == true)
+                    if (followed.AllSettled)
                         return;
                 }
             });
-
-        return lost is null
-            ? ApiResult<ImmutableDictionary<Guid, JobDto>>.Ok(finished.ToImmutableDictionary())
-            : ApiResult<ImmutableDictionary<Guid, JobDto>>.Fail(lost);
+        return result;
     }
 
-    private static void Show(
-        ProgressContext context,
-        Dictionary<Guid, ProgressTask> bars,
-        Dictionary<Guid, JobDto> finished,
-        IReadOnlySet<Guid>? watched,
-        JobDto job
+    private static async Task<ApiFailure?> ApplyAsync(
+        ApiClient api,
+        Bars bars,
+        IFollowedJobs followed,
+        JobUpdate update,
+        CancellationToken cancellationToken
     )
     {
-        if (watched?.Contains(job.Id) == false)
-            return;
-
-        if (!bars.TryGetValue(job.Id, out var bar))
+        switch (update)
         {
-            if (watched is null && job.FinishedAt is not null)
-                return;
+            case JobUpdate.Snapshot(var jobs):
+                foreach (var job in jobs)
+                {
+                    Show(bars, followed, job);
+                }
 
-            bar = context.AddTask(JobView.Progress(job), maxValue: FULL_PERCENT);
-            bars[job.Id] = bar;
+                return await LookUpMissingAsync(api, bars, followed, jobs, cancellationToken);
+            case JobUpdate.Changed(var job):
+                Show(bars, followed, job);
+                break;
+            case JobUpdate.Removed(var id):
+                Remove(bars, followed, id);
+                break;
+            case JobUpdate.Lost(var failure):
+                return failure;
         }
 
-        bar.Description = JobView.Progress(job);
-        bar.Value = job.Percent;
-        if (job.FinishedAt is not null)
-        {
-            bar.StopTask();
-            finished[job.Id] = job;
-        }
+        return null;
     }
 
-    private static void Stop(Dictionary<Guid, ProgressTask> bars, Guid id)
+    private static async Task<ApiFailure?> LookUpMissingAsync(
+        ApiClient api,
+        Bars bars,
+        IFollowedJobs followed,
+        ImmutableArray<JobDto> listed,
+        CancellationToken cancellationToken
+    )
     {
-        if (bars.TryGetValue(id, out var bar))
-            bar.StopTask();
+        foreach (var id in followed.Missing(listed))
+        {
+            var found = await api.GetJobAsync(id, cancellationToken);
+            if (found.TryGetValue(out var job, out var failure))
+            {
+                Show(bars, followed, job);
+                continue;
+            }
+
+            if (!failure.IsNotFound)
+                return failure;
+
+            Remove(bars, followed, id);
+        }
+
+        return null;
+    }
+
+    private static void Show(Bars bars, IFollowedJobs followed, JobDto job)
+    {
+        bars.Show(job);
+        followed.Record(job);
+    }
+
+    private static void Remove(Bars bars, IFollowedJobs followed, Guid id)
+    {
+        bars.Stop(id);
+        followed.Remove(id);
+    }
+
+    private interface IFollowedJobs
+    {
+        bool AllSettled { get; }
+
+        bool StartsBar(JobDto job);
+
+        void Record(JobDto job);
+
+        void Remove(Guid id);
+
+        IReadOnlyList<Guid> Missing(ImmutableArray<JobDto> listed);
+    }
+
+    private sealed class AllJobs : IFollowedJobs
+    {
+        public bool AllSettled => false;
+
+        public bool StartsBar(JobDto job) => job.FinishedAt is null;
+
+        public void Record(JobDto job) { }
+
+        public void Remove(Guid id) { }
+
+        public IReadOnlyList<Guid> Missing(ImmutableArray<JobDto> listed) => [];
+    }
+
+    private sealed class WatchedJobs(IReadOnlyList<Guid> ids) : IFollowedJobs
+    {
+        private readonly Dictionary<Guid, JobDto> _finished = [];
+        private readonly HashSet<Guid> _gone = [];
+
+        public JobDto? FinishedJob(Guid id) => _finished.GetValueOrDefault(id);
+
+        public bool AllSettled => ids.All(IsSettled);
+
+        public bool StartsBar(JobDto job) => ids.Contains(job.Id);
+
+        public void Record(JobDto job)
+        {
+            if (job.FinishedAt is null || !ids.Contains(job.Id))
+                return;
+
+            _finished[job.Id] = job;
+        }
+
+        public void Remove(Guid id) => _gone.Add(id);
+
+        public IReadOnlyList<Guid> Missing(ImmutableArray<JobDto> listed) =>
+            [.. ids.Except(listed.Select(job => job.Id)).Where(id => !IsSettled(id))];
+
+        private bool IsSettled(Guid id) => _finished.ContainsKey(id) || _gone.Contains(id);
+    }
+
+    private sealed class Bars(ProgressContext context, Func<JobDto, bool> startsBar)
+    {
+        private readonly Dictionary<Guid, ProgressTask> _bars = [];
+
+        public void Show(JobDto job)
+        {
+            if (!_bars.TryGetValue(job.Id, out var bar))
+            {
+                if (!startsBar(job))
+                    return;
+
+                bar = context.AddTask(JobView.Progress(job), maxValue: FULL_PERCENT);
+                _bars[job.Id] = bar;
+            }
+
+            bar.Description = JobView.Progress(job);
+            bar.Value = job.Percent;
+            if (job.FinishedAt is not null)
+                bar.StopTask();
+        }
+
+        public void Stop(Guid id)
+        {
+            if (_bars.TryGetValue(id, out var bar))
+                bar.StopTask();
+        }
     }
 }

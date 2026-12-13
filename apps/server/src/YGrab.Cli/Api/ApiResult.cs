@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using YGrab.Contracts;
 
 namespace YGrab.Cli.Api;
@@ -15,6 +16,8 @@ internal closed record ApiFailure
     public sealed record BadToken : ApiFailure;
 
     public sealed record Unresolved(string Message) : ApiFailure;
+
+    public bool IsNotFound => this is Rejected { Status: (int)HttpStatusCode.NotFound };
 }
 
 internal readonly record struct None;

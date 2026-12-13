@@ -49,14 +49,24 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
     /// <returns>A rank above every rank given or loaded so far.</returns>
     public double NextRank() => Interlocked.Increment(ref _lastRank);
 
-    public ImmutableArray<Job> List(int limit) =>
+    /// <summary>
+    /// Lists every live job and the <paramref name="finishedLimit"/> other jobs that finished last, ordered by creation, newest first.
+    /// </summary>
+    public ImmutableArray<Job> List(int finishedLimit)
+    {
+        var jobs = Volatile.Read(ref _jobs).Values;
+        var history = jobs.Where(job => !job.IsLive)
+            .OrderByDescending(job => job.FinishedAt)
+            .ThenByDescending(job => job.Id)
+            .Take(finishedLimit);
+        return
         [
-            .. Volatile
-                .Read(ref _jobs)
-                .Values.OrderByDescending(job => job.CreatedAt)
-                .ThenByDescending(job => job.Id)
-                .Take(limit),
+            .. jobs.Where(job => job.IsLive)
+                .Concat(history)
+                .OrderByDescending(job => job.CreatedAt)
+                .ThenByDescending(job => job.Id),
         ];
+    }
 
     public void Load(ImmutableArray<Job> jobs)
     {

@@ -59,14 +59,14 @@ internal static class JobsEndpoints
     }
 
     private static async Task<Results<Ok<ImmutableArray<JobDto>>, ProblemHttpResult>> ListAsync(
-        int? limit,
+        int? finishedLimit,
         IRequestHandler<ListJobs.ListJobsRequest, ListJobs.ListJobsOutcome> handler,
         IRetentionSource retention,
         CancellationToken cancellationToken
     )
     {
         var outcome = await handler.HandleAsync(
-            new ListJobs.ListJobsRequest(limit ?? ListJobs.MAX_LIMIT),
+            new ListJobs.ListJobsRequest(finishedLimit ?? ListJobs.MAX_FINISHED_LIMIT),
             cancellationToken
         );
         return outcome switch

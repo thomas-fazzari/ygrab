@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Mime;
@@ -16,16 +15,12 @@ namespace YGrab.Cli.Api;
 internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
 {
     public async Task<ApiResult<ImmutableArray<JobDto>>> ListJobsAsync(
-        int? limit,
         CancellationToken cancellationToken
     )
     {
-        var query = limit is { } value
-            ? string.Create(CultureInfo.InvariantCulture, $"?limit={value}")
-            : string.Empty;
         var sent = await SendAsync(
             HttpMethod.Get,
-            $"api/jobs{query}",
+            "api/jobs",
             content: null,
             accept: null,
             cancellationToken
@@ -35,6 +30,18 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
             ApiJsonContext.Default.ImmutableArrayJobDto,
             cancellationToken
         );
+    }
+
+    public async Task<ApiResult<JobDto>> GetJobAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var sent = await SendAsync(
+            HttpMethod.Get,
+            JobPath(id, string.Empty),
+            content: null,
+            accept: null,
+            cancellationToken
+        );
+        return await ReadJsonAsync(sent, ApiJsonContext.Default.JobDto, cancellationToken);
     }
 
     public async Task<ApiResult<StartedJobDto>> StartJobAsync(
@@ -58,6 +65,18 @@ internal sealed class ApiClient(HttpClient http, Uri baseUrl, string token)
 
     public Task<ApiResult<None>> RemoveJobAsync(Guid id, CancellationToken cancellationToken) =>
         SendEmptyAsync(HttpMethod.Delete, JobPath(id, string.Empty), cancellationToken);
+
+    public async Task<ApiResult<CooldownDto>> GetCooldownAsync(CancellationToken cancellationToken)
+    {
+        var sent = await SendAsync(
+            HttpMethod.Get,
+            "api/cooldown",
+            content: null,
+            accept: null,
+            cancellationToken
+        );
+        return await ReadJsonAsync(sent, ApiJsonContext.Default.CooldownDto, cancellationToken);
+    }
 
     public Task<ApiResult<None>> EndCooldownAsync(CancellationToken cancellationToken) =>
         SendEmptyAsync(HttpMethod.Delete, "api/cooldown", cancellationToken);

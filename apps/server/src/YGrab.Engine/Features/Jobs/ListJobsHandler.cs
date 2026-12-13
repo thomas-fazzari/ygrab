@@ -7,11 +7,11 @@ namespace YGrab.Engine.Jobs;
 
 public static class ListJobs
 {
-    public const int MAX_LIMIT = 1000;
+    public const int MAX_FINISHED_LIMIT = 1000;
 
-    public const string LIMIT_CODE = "list_jobs.limit_out_of_range";
+    public const string FINISHED_LIMIT_CODE = "list_jobs.finished_limit_out_of_range";
 
-    public sealed record ListJobsRequest(int Limit) : IQuery<ListJobsOutcome>;
+    public sealed record ListJobsRequest(int FinishedLimit) : IQuery<ListJobsOutcome>;
 
     public sealed record Listed(ImmutableArray<Job> Jobs);
 
@@ -28,9 +28,9 @@ public static class ListJobs
             ArgumentNullException.ThrowIfNull(request);
 
             return ValueTask.FromResult<ListJobsOutcome>(
-                request.Limit is < 1 or > MAX_LIMIT
-                    ? new Invalid(nameof(ListJobsRequest.Limit), LIMIT_CODE)
-                    : new Listed(jobs.List(request.Limit))
+                request.FinishedLimit is < 1 or > MAX_FINISHED_LIMIT
+                    ? new Invalid(nameof(ListJobsRequest.FinishedLimit), FINISHED_LIMIT_CODE)
+                    : new Listed(jobs.List(request.FinishedLimit))
             );
         }
     }

@@ -32,7 +32,7 @@ internal static class JobProblems
             MusicLink.INVALID_CODE => "Paste a YouTube Music album or track link.",
             VideoLink.INVALID_CODE =>
                 "Video mode takes a link to one YouTube video. An album downloads as music.",
-            ListJobs.LIMIT_CODE => "The limit is not between 1 and the maximum.",
+            ListJobs.FINISHED_LIMIT_CODE => "The finished limit is not between 1 and the maximum.",
             JobRequest.UNKNOWN_MODE_CODE => "The mode is not audio or video.",
             JobRequest.UNKNOWN_QUALITY_CODE => "The quality is not one of the video qualities.",
             _ => throw new InvalidOperationException($"The validation code {code} has no message."),
