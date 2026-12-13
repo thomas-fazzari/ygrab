@@ -8,9 +8,10 @@ namespace YGrab.Tests.Infrastructure;
 public sealed class JobRowMapperTests
 {
     [Fact]
-    public void A_row_with_half_a_release_or_a_channel_without_a_title_does_not_load()
+    public void A_row_with_half_a_release_or_columns_of_the_other_mode_does_not_load()
     {
         var row = JobRowMapper.ToRow(Samples.Downloading(Samples.Release(2)).Requeue());
+        var video = JobRowMapper.ToRow(Samples.QueuedVideo());
         JobRow[] corrupt =
         [
             row with
@@ -24,6 +25,15 @@ public sealed class JobRowMapperTests
             row with
             {
                 VideoChannel = "Channel",
+            },
+            row with
+            {
+                VideoTitle = "Title",
+            },
+            video with
+            {
+                Release = row.Release,
+                Tracks = row.Tracks,
             },
         ];
 

@@ -22,7 +22,14 @@ public sealed record Job
 
     public Uri Url { get; private init; } = null!;
 
-    public JobRequest Request { get; private init; } = null!;
+    public JobWork Work { get; private init; } = null!;
+
+    public JobRequest Request =>
+        Work switch
+        {
+            JobWork.Audio audio => audio.Request,
+            JobWork.Video video => video.Request,
+        };
 
     public bool Force { get; private init; }
 
@@ -32,33 +39,15 @@ public sealed record Job
 
     public JobState State { get; private init; } = null!;
 
-    public JobRelease? Resolved { get; private init; }
-
-    /// <summary>
-    /// The video file that yt-dlp kept, once a video job downloaded it.
-    /// </summary>
-    public VideoInfo? KeptVideo { get; private init; }
-
     /// <summary>
     /// The failed tries of the current step (the resolve or the current track).
     /// </summary>
     public int Attempt { get; private init; }
 
     /// <summary>
-    /// Why the files lack the provider tags.
-    /// </summary>
-    public EnrichmentFailure? EnrichmentFailure { get; private init; }
-
-    /// <summary>
     /// The progress from 0 to 100. It is not stored.
     /// </summary>
     public int Percent { get; private init; }
-
-    public Release? Release => Resolved?.Release;
-
-    public ImmutableArray<JobTrack> Tracks => Resolved?.Tracks ?? [];
-
-    public JobTrack? NextTrack => Resolved?.NextTrack;
 
     public bool IsActive =>
         State
@@ -74,7 +63,8 @@ public sealed record Job
     public bool CanMove => State is JobState.Queued;
 
     public bool CanFallBackToVideo =>
-        State is JobState.Failed && Resolved is null && Link is TrackLink;
+        State is JobState.Failed
+        && Work is JobWork.Audio { Resolved: null, Request.Link: TrackLink };
 
     public bool IsFinished => State is JobState.Finished;
 
@@ -99,7 +89,7 @@ public sealed record Job
         {
             Id = id,
             Url = url,
-            Request = request,
+            Work = JobWork.Start(request),
             Force = force,
             CreatedAt = now,
             QueueRank = queueRank,
@@ -111,61 +101,48 @@ public sealed record Job
     public static Job Restore(
         JobId id,
         Uri url,
-        JobRequest request,
+        JobWork work,
         bool force,
         DateTimeOffset createdAt,
         double queueRank,
         JobState state,
-        JobRelease? resolved,
-        VideoInfo? keptVideo,
-        int attempt,
-        EnrichmentFailure? enrichmentFailure
+        int attempt
     )
     {
         ArgumentNullException.ThrowIfNull(url);
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(state);
 
         var job = new Job
         {
             Id = id,
             Url = url,
-            Request = request,
+            Work = work,
             Force = force,
             CreatedAt = createdAt,
             QueueRank = queueRank,
             State = state,
-            Resolved = resolved,
-            KeptVideo = keptVideo,
             Attempt = attempt,
-            EnrichmentFailure = enrichmentFailure,
-            Percent = resolved?.PercentAt(0)
-                ?? (keptVideo is null ? 0 : JobRelease.FINISHED_PERCENT),
+            Percent = work.PercentAt(0),
         };
         var problem = job switch
         {
             { Attempt: < 0 } => "its attempt is negative",
             { QueueRank: var rank } when !double.IsFinite(rank) => "its queue rank is not finite",
-            { Request: JobRequest.Audio, KeptVideo: not null } => "an audio job has a kept video",
-            { Request: JobRequest.Video, EnrichmentFailure: not null } =>
-                "a video job has an enrichment failure",
-            { State: not (JobState.WithFile or JobState.Expired), EnrichmentFailure: not null } =>
-                $"a {state.GetType().Name} job has an enrichment failure",
             {
-                Request: JobRequest.Audio,
+                State: not (JobState.WithFile or JobState.Expired),
+                Work: JobWork.Audio { EnrichmentFailure: not null },
+            } => $"a {state.GetType().Name} job has an enrichment failure",
+            {
                 State: JobState.Downloading or JobState.Packaging or JobState.WithFile,
-                Resolved: null,
+                Work: JobWork.Audio { Resolved: null },
             } => $"a {state.GetType().Name} job has no release",
-            { Request: JobRequest.Video, Resolved: not null } => "a video job has a release",
             {
-                Request: JobRequest.Video,
                 State: JobState.Resolving or JobState.Incomplete or JobState.Skipped,
+                Work: JobWork.Video,
             } => $"a video job cannot be {state.GetType().Name}",
-            {
-                Request: JobRequest.Video,
-                State: JobState.Packaging or JobState.Ready,
-                KeptVideo: null,
-            } => $"a {state.GetType().Name} video job has no kept video",
+            { State: JobState.Packaging or JobState.Ready, Work: JobWork.Video { Kept: null } } =>
+                $"a {state.GetType().Name} video job has no kept video",
             _ => null,
         };
         return problem is null
@@ -198,12 +175,10 @@ public sealed record Job
     {
         ArgumentNullException.ThrowIfNull(request);
         return IsLive
-            && (Request, request) switch
+            && (Work, request) switch
             {
-                (JobRequest.Audio, JobRequest.Audio { Link: var link }) => Link is TrackLink
-                    ? TrackJobCovers(link)
-                    : AlbumJobCovers(link),
-                (JobRequest.Video mine, JobRequest.Video other) => mine == other,
+                (JobWork.Audio audio, JobRequest.Audio { Link: var link }) => audio.Covers(link),
+                (JobWork.Video { Request: var mine }, JobRequest.Video other) => mine == other,
                 _ => false,
             };
     }
@@ -229,17 +204,10 @@ public sealed record Job
     {
         ArgumentNullException.ThrowIfNull(resolved);
 
-        if (!IsLive || Request is not JobRequest.Audio || resolved.Request is not JobRequest.Audio)
-            return false;
-
-        return Link is TrackLink
-            ? resolved.Link is TrackLink && HeldTrackId is { } held && held == resolved.HeldTrackId
-            : AlbumId is { } album
-                && album == (resolved.Release?.BrowseId)
-                && (
-                    resolved.Link is not TrackLink
-                    || (resolved.HeldTrackId is { } track && Holds(track))
-                );
+        return IsLive
+            && Work is JobWork.Audio audio
+            && resolved.Work is JobWork.Audio other
+            && audio.Covers(other);
     }
 
     public Job Resume(DateTimeOffset now)
@@ -255,23 +223,27 @@ public sealed record Job
             : (
                 this with
                 {
-                    State =
-                        Request is JobRequest.Audio && Resolved is null
-                            ? new JobState.Resolving()
-                            : new JobState.Downloading(),
+                    State = Work is JobWork.Audio { Resolved: null }
+                        ? new JobState.Resolving()
+                        : new JobState.Downloading(),
                 }
             );
     }
 
     /// <exception cref="InvalidOperationException">The job is neither resolving nor downloading.</exception>
     public JobStep NextStep() =>
-        State switch
+        (State, Work) switch
         {
-            JobState.Resolving when Request is JobRequest.Audio { Link: var link } =>
-                new JobStep.Resolve(link),
-            JobState.Downloading when PendingVideo is { } video => new JobStep.DownloadVideo(video),
-            JobState.Downloading when NextTrack is { } track => new JobStep.DownloadTrack(track),
-            JobState.Downloading => new JobStep.Package(),
+            (JobState.Resolving, JobWork.Audio audio) => new JobStep.Resolve(audio.Request.Link),
+            (JobState.Downloading, JobWork.Video { Kept: null } video) => new JobStep.DownloadVideo(
+                video.Request
+            ),
+            (JobState.Downloading, JobWork.Video { Kept: { } kept } video) =>
+                new JobStep.Package.Video(video.Request, kept),
+            (JobState.Downloading, JobWork.Audio { Resolved.NextTrack: { } track }) =>
+                new JobStep.DownloadTrack(track),
+            (JobState.Downloading, JobWork.Audio { Resolved: { } resolved } audio) =>
+                new JobStep.Package.Audio(audio.Request, resolved),
             _ => throw Wrong(nameof(NextStep)),
         };
 
@@ -279,13 +251,13 @@ public sealed record Job
     {
         ArgumentNullException.ThrowIfNull(release);
 
-        return State is not JobState.Resolving
+        return State is not JobState.Resolving || Work is not JobWork.Audio audio
             ? throw Wrong(nameof(Resolve))
             : (
                 this with
                 {
                     State = new JobState.Downloading(),
-                    Resolved = JobRelease.Start(release),
+                    Work = audio with { Resolved = JobRelease.Start(release) },
                     Attempt = 0,
                     Percent = 0,
                 }
@@ -302,20 +274,10 @@ public sealed record Job
 
     public Job Progress(double fraction)
     {
-        if (
-            State is not JobState.Downloading
-            || (Resolved is null && PendingVideo is null)
-            || !double.IsFinite(fraction)
-        )
-        {
+        if (State is not JobState.Downloading || !double.IsFinite(fraction))
             return this;
-        }
 
-        var at = Math.Clamp(fraction, 0, 1);
-        var percent = Math.Max(
-            Percent,
-            Resolved?.PercentAt(at) ?? (int)(at * JobRelease.FINISHED_PERCENT)
-        );
+        var percent = Math.Max(Percent, Work.PercentAt(Math.Clamp(fraction, 0, 1)));
         return percent == Percent ? this : this with { Percent = percent };
     }
 
@@ -323,11 +285,11 @@ public sealed record Job
     {
         ArgumentNullException.ThrowIfNull(info);
 
-        return PendingVideo is null
+        return State is not JobState.Downloading || Work is not JobWork.Video { Kept: null } video
             ? throw Wrong(nameof(CompleteVideo))
             : this with
             {
-                KeptVideo = info,
+                Work = video with { Kept = info },
                 Attempt = 0,
                 Percent = JobRelease.FINISHED_PERCENT,
             };
@@ -337,7 +299,7 @@ public sealed record Job
     {
         if (
             State is not JobState.Downloading
-            || Resolved is not { } resolved
+            || Work is not JobWork.Audio { Resolved: { } resolved } audio
             || resolved.NextIndex() is not (>= 0 and var index)
         )
         {
@@ -347,7 +309,7 @@ public sealed record Job
         var tracked = resolved.Mark(index, TrackState.Done, error: null);
         return this with
         {
-            Resolved = tracked,
+            Work = audio with { Resolved = tracked },
             Attempt = 0,
             Percent = Math.Max(Percent, tracked.PercentAt(0)),
         };
@@ -374,16 +336,12 @@ public sealed record Job
 
     public Job StartPackaging(DateTimeOffset now)
     {
-        if (
-            State is not JobState.Downloading
-            || PendingVideo is not null
-            || Resolved?.NextIndex() >= 0
-        )
-        {
+        if (State is not JobState.Downloading || NextStep() is not JobStep.Package package)
             throw Wrong(nameof(StartPackaging));
-        }
 
-        return Resolved is { } resolved && resolved.Tracks.All(track => track.IsMissing)
+        return
+            package is JobStep.Package.Audio { Resolved: var resolved }
+            && resolved.Tracks.All(track => track.IsMissing)
             ? Failed(NOTHING_DOWNLOADED_MESSAGE, now)
             : this with
             {
@@ -402,20 +360,29 @@ public sealed record Job
         ArgumentNullException.ThrowIfNull(fileName);
         ArgumentOutOfRangeException.ThrowIfNegative(fileSize);
 
-        return
+        if (
             State is not JobState.Packaging
-            || (enrichmentFailure is not null && Request is JobRequest.Video)
-            ? throw Wrong(nameof(Finish))
-            : (
-                this with
+            || (Work is JobWork.Video && enrichmentFailure is not null)
+        )
+        {
+            throw Wrong(nameof(Finish));
+        }
+
+        return this with
+        {
+            State =
+                Work is JobWork.Audio { Resolved.Tracks: var tracks }
+                && tracks.Any(track => track.IsMissing)
+                    ? new JobState.Incomplete(fileName, fileSize, now)
+                    : new JobState.Ready(fileName, fileSize, now),
+            Work = Work is JobWork.Audio audio
+                ? audio with
                 {
-                    State = Tracks.Any(track => track.IsMissing)
-                        ? new JobState.Incomplete(fileName, fileSize, now)
-                        : new JobState.Ready(fileName, fileSize, now),
                     EnrichmentFailure = enrichmentFailure,
-                    Percent = JobRelease.FINISHED_PERCENT,
                 }
-            );
+                : Work,
+            Percent = JobRelease.FINISHED_PERCENT,
+        };
     }
 
     public Job MoveTo(double queueRank)
@@ -468,52 +435,30 @@ public sealed record Job
         if (!CanRetry)
             throw Wrong(nameof(Retry));
 
-        var resolved = Resolved?.Retry(gone);
-        var kept =
-            Request is JobRequest.Video video && gone.Contains(video.VideoId) ? null : KeptVideo;
+        var work = Work.Retry(gone);
         return this with
         {
             State = new JobState.Queued(),
-            Resolved = resolved,
-            KeptVideo = kept,
+            Work = work,
             Attempt = 0,
-            EnrichmentFailure = null,
-            Percent = resolved?.PercentAt(0) ?? (kept is null ? 0 : JobRelease.FINISHED_PERCENT),
+            Percent = work.PercentAt(0),
         };
     }
-
-    private JobRequest.Video? PendingVideo =>
-        State is JobState.Downloading && KeptVideo is null ? Request as JobRequest.Video : null;
-
-    private MusicLink? Link => (Request as JobRequest.Audio)?.Link;
-
-    private VideoId? HeldTrackId => Tracks.IsEmpty ? null : Tracks[0].Track.VideoId;
-
-    private BrowseId? AlbumId => Release?.BrowseId ?? (Link as AlbumLink)?.BrowseId;
-
-    private bool TrackJobCovers(MusicLink link) =>
-        link is TrackLink track && (Link == link || HeldTrackId == track.VideoId);
-
-    private bool AlbumJobCovers(MusicLink link) =>
-        link switch
-        {
-            TrackLink track => Holds(track.VideoId),
-            AlbumLink album => Link == link || Release?.BrowseId == album.BrowseId,
-            AlbumPlaylistLink => Link == link,
-        };
-
-    private bool Holds(VideoId videoId) =>
-        Tracks.Any(track => track.Track.VideoId == videoId && !track.IsMissing);
 
     // Two refused tracks in a row with no done track mean that YouTube refuses the downloads,
     // so the job fails with REFUSED_MESSAGE.
     private Job GiveUp(string reason, DateTimeOffset now, bool refused)
     {
-        if (State is JobState.Resolving || Request is JobRequest.Video)
+        if (State is JobState.Resolving || Work is JobWork.Video)
             return Failed(reason, now);
 
-        if (Resolved is not { } resolved || resolved.NextIndex() is not (>= 0 and var index))
+        if (
+            Work is not JobWork.Audio { Resolved: { } resolved } audio
+            || resolved.NextIndex() is not (>= 0 and var index)
+        )
+        {
             throw Wrong(nameof(Fail));
+        }
 
         var tracked = resolved.Mark(
             index,
@@ -523,7 +468,7 @@ public sealed record Job
         var missing = this with
         {
             State = new JobState.Downloading(),
-            Resolved = tracked,
+            Work = audio with { Resolved = tracked },
             Attempt = 0,
             Percent = Math.Max(Percent, tracked.PercentAt(0)),
         };

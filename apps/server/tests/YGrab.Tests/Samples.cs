@@ -55,6 +55,12 @@ internal static class Samples
 
     public static JobRequest.Audio Audio(MusicLink link) => new(link);
 
+    public static JobWork.Audio AudioOf(Job job) =>
+        job.Work.Should().BeOfType<JobWork.Audio>().Subject;
+
+    public static ImmutableArray<JobTrack> TracksOf(Job job) =>
+        AudioOf(job).Resolved.Should().BeOfType<JobRelease>().Subject.Tracks;
+
     public static Job Queued(MusicLink link, bool force = false, DateTimeOffset? now = null) =>
         Job.Create(
             NewJobId(),
@@ -90,7 +96,7 @@ internal static class Samples
     public static Job Ready(Release release, MusicLink? link = null)
     {
         var job = Downloading(release, link);
-        while (job.NextTrack is not null)
+        while (job.NextStep() is JobStep.DownloadTrack)
         {
             job = job.CompleteTrack();
         }

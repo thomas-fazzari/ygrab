@@ -11,8 +11,12 @@ internal static class JobMappings
 {
     extension(Job job)
     {
-        public JobDto ToDto(Retention retention) =>
-            new(
+        public JobDto ToDto(Retention retention)
+        {
+            var audio = job.Work as JobWork.Audio;
+            var resolved = audio?.Resolved;
+            var kept = (job.Work as JobWork.Video)?.Kept;
+            return new(
                 job.Id.Value,
                 job.Url,
                 ToCode(job.Request),
@@ -25,17 +29,18 @@ internal static class JobMappings
                 job.QueueRank,
                 job.FinishedAt,
                 retention.ExpiresAt(job),
-                job.Release?.Title ?? job.KeptVideo?.Title,
-                ArtistsOf(job),
-                job.Release?.CoverUrl,
+                resolved?.Release.Title ?? kept?.Title,
+                ArtistsOf(resolved, kept),
+                resolved?.Release.CoverUrl,
                 (job.State as JobState.WithFile)?.FileName,
                 (job.State as JobState.WithFile)?.FileSize,
-                job.EnrichmentFailure is { } failure ? ToCode(failure) : null,
+                audio?.EnrichmentFailure is { } failure ? ToCode(failure) : null,
                 job.Percent,
-                [.. job.Tracks.Select(MapTrack)],
-                job.IsActive ? job.NextTrack?.Track.Number : null,
+                [.. (resolved?.Tracks ?? []).Select(MapTrack)],
+                job.IsActive ? resolved?.NextTrack?.Track.Number : null,
                 job.CanFallBackToVideo
             );
+        }
     }
 
     extension(Cooldown cooldown)
@@ -72,12 +77,12 @@ internal static class JobMappings
     private static TrackDto MapTrack(JobTrack track) =>
         new(track.Track.Number, track.Track.Title, ToCode(track.State), track.Error);
 
-    private static ImmutableArray<string> ArtistsOf(Job job)
+    private static ImmutableArray<string> ArtistsOf(JobRelease? resolved, VideoInfo? kept)
     {
-        if (job.Release is { } release)
-            return release.Artists;
+        if (resolved is not null)
+            return resolved.Release.Artists;
 
-        return job.KeptVideo?.Channel is { } channel ? [channel] : [];
+        return kept?.Channel is { } channel ? [channel] : [];
     }
 
     private static string? ReasonOf(JobState state) =>

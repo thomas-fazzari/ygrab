@@ -22,8 +22,9 @@ public sealed class JobTests
 
         limited.State.Should().BeOfType<JobState.Queued>();
         limited.Attempt.Should().Be(1);
-        limited
-            .Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(limited)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Done, TrackState.Pending, TrackState.Pending);
     }
@@ -43,13 +44,18 @@ public sealed class JobTests
 
         given.State.Should().BeOfType<JobState.Downloading>();
         given.Attempt.Should().Be(0);
-        given
-            .Tracks[0]
+        Samples
+            .TracksOf(given)[0]
             .Should()
             .Match<JobTrack>(track =>
                 track.State == TrackState.Refused && track.Error == "timeout"
             );
-        given.NextTrack!.Track.Number.Should().Be(2);
+        given
+            .NextStep()
+            .Should()
+            .BeOfType<JobStep.DownloadTrack>()
+            .Which.Track.Track.Number.Should()
+            .Be(2);
     }
 
     [Fact]
@@ -63,7 +69,7 @@ public sealed class JobTests
             .Resume(_now)
             .Fail(new RemoteFailure.Unavailable("gone"), _now);
 
-        downloading.Tracks[0].State.Should().Be(TrackState.Missing);
+        Samples.TracksOf(downloading)[0].State.Should().Be(TrackState.Missing);
         downloading.State.Should().BeOfType<JobState.Downloading>();
         downloading.Percent.Should().Be(50);
         resolving.State.Should().Be(new JobState.Failed("gone", _now));
@@ -90,7 +96,9 @@ public sealed class JobTests
         var next = Samples.Exhaust(job, _now);
 
         next.State.Should().BeOfType<JobState.Downloading>();
-        next.Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(next)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Missing, TrackState.Refused, TrackState.Pending, TrackState.Pending);
     }
@@ -103,7 +111,11 @@ public sealed class JobTests
         var next = Samples.Exhaust(Samples.Exhaust(job, _now), _now);
 
         next.State.Should().BeOfType<JobState.Downloading>();
-        next.NextTrack!.Track.Number.Should().Be(4);
+        next.NextStep()
+            .Should()
+            .BeOfType<JobStep.DownloadTrack>()
+            .Which.Track.Track.Number.Should()
+            .Be(4);
     }
 
     [Fact]
@@ -150,13 +162,14 @@ public sealed class JobTests
         var retried = incomplete.Retry(new HashSet<VideoId> { Samples.Video("v2") });
 
         retried.State.Should().BeOfType<JobState.Queued>();
-        retried
-            .Tracks.Select(track => track.State)
+        Samples
+            .TracksOf(retried)
+            .Select(track => track.State)
             .Should()
             .Equal(TrackState.Done, TrackState.Pending, TrackState.Pending, TrackState.Done);
-        retried.Tracks.Should().OnlyContain(track => track.Error == null);
+        Samples.TracksOf(retried).Should().OnlyContain(track => track.Error == null);
         retried.Attempt.Should().Be(0);
-        retried.EnrichmentFailure.Should().BeNull();
+        Samples.AudioOf(retried).EnrichmentFailure.Should().BeNull();
         retried.Percent.Should().Be(50);
         Samples
             .Ready(Samples.Release(2))
@@ -180,7 +193,7 @@ public sealed class JobTests
 
         var finished = packaging.Finish("a.zip", 2048, EnrichmentFailure.Unreachable, _now);
 
-        finished.EnrichmentFailure.Should().Be(EnrichmentFailure.Unreachable);
+        Samples.AudioOf(finished).EnrichmentFailure.Should().Be(EnrichmentFailure.Unreachable);
         video
             .Invoking(job => job.Finish("v.mp4", 2048, EnrichmentFailure.NoMatch, _now))
             .Should()
@@ -190,15 +203,15 @@ public sealed class JobTests
                 Job.Restore(
                     queued.Id,
                     queued.Url,
-                    queued.Request,
+                    Samples.AudioOf(queued) with
+                    {
+                        EnrichmentFailure = EnrichmentFailure.NoMatch,
+                    },
                     force: false,
                     queued.CreatedAt,
                     queued.QueueRank,
                     queued.State,
-                    resolved: null,
-                    keptVideo: null,
-                    attempt: 0,
-                    EnrichmentFailure.NoMatch
+                    attempt: 0
                 )
             )
             .Should()
@@ -385,8 +398,9 @@ public sealed class JobTests
         pending.State.Should().BeOfType<JobState.Downloading>();
         pending.NextStep().Should().Be(new JobStep.DownloadVideo(Samples.VideoRequest()));
         pending.Progress(0.5).Percent.Should().BePositive();
-        kept.NextStep().Should().BeOfType<JobStep.Package>();
-        kept.KeptVideo.Should().Be(Samples.VideoDetails);
+        kept.NextStep()
+            .Should()
+            .Be(new JobStep.Package.Video(Samples.VideoRequest(), Samples.VideoDetails));
         kept.Invoking(job => job.CompleteVideo(Samples.VideoDetails))
             .Should()
             .Throw<InvalidOperationException>();
@@ -405,8 +419,10 @@ public sealed class JobTests
         var resumed = kept.Requeue().Resume(_now);
 
         resumed.State.Should().BeOfType<JobState.Downloading>();
-        resumed.NextStep().Should().BeOfType<JobStep.Package>();
-        resumed.KeptVideo.Should().Be(Samples.VideoDetails);
+        resumed
+            .NextStep()
+            .Should()
+            .Be(new JobStep.Package.Video(Samples.VideoRequest(), Samples.VideoDetails));
     }
 
     [Fact]
