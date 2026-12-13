@@ -40,7 +40,7 @@ internal sealed class CooldownHolder(ChangeFeed feed, IJobStore store)
     {
         var (updated, changed) = Apply(change);
         if (changed)
-            await store.SaveAsync(updated, CancellationToken.None);
+            await store.SaveAsync(() => Current, CancellationToken.None);
 
         return (updated, changed);
     }
