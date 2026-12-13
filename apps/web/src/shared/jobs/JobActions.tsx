@@ -65,7 +65,8 @@ const REMOVE = step("remove", (job) => removeJob(job.id));
 // The failed job goes once the audio download starts or already exists
 const FALL_BACK_TO_VIDEO: JobAction = async (job) => {
   const started = await startJob({ link: job.url, mode: "video", quality: "audio", force: false });
-  const failure = previousIdOf(started) === null ? failureIn("download the audio of", started) : null;
+  const failure =
+    previousIdOf(started) === null ? failureIn("download the audio of", started) : null;
   return failure ?? REMOVE(job);
 };
 
