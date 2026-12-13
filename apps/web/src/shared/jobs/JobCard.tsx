@@ -4,21 +4,14 @@ import ChevronIcon from "~icons/solar/alt-arrow-right-linear";
 
 import type { Job, Track } from "@/shared/api/schemas.ts";
 import { albumOf, displayLink, isTrackJob, nameOf, titleOf } from "./jobNames.ts";
-import { STATE_LABELS } from "./jobStates.ts";
+import { STATE_TRAITS } from "./jobStates.ts";
 import { Badge } from "@/shared/ui/Badge/Badge.tsx";
+import type { BadgeTone } from "@/shared/ui/Badge/Badge.tsx";
 import { SkeletonText } from "@/shared/ui/Skeleton/Skeleton.tsx";
 import { JobActions } from "./JobActions.tsx";
 import type { ActionFailure } from "./JobActions.tsx";
 import styles from "./JobCard.module.css";
-import {
-  badgeTone,
-  cardIdOf,
-  coverOf,
-  doneTracks,
-  metaOf,
-  plural,
-  stateLineOf,
-} from "./jobView.ts";
+import { cardIdOf, coverOf, doneTracks, metaOf, plural, stateLineOf } from "./jobView.ts";
 import type { CardContext, Original, StateLine } from "./jobView.ts";
 import { DragHandle } from "./queueDrag.tsx";
 
@@ -27,6 +20,19 @@ interface JobCardProps {
   readonly context: CardContext;
   readonly movable: boolean;
 }
+
+const STATE_TONES: Readonly<Record<Job["state"], BadgeTone>> = {
+  queued: "quiet",
+  resolving: "live",
+  downloading: "live",
+  waiting: "quiet",
+  packaging: "live",
+  ready: "done",
+  incomplete: "done",
+  failed: "error",
+  skipped: "quiet",
+  expired: "quiet",
+};
 
 const NO_TRACK_LIST: ReadonlySet<Job["state"]> = new Set(["expired", "skipped"]);
 
@@ -63,8 +69,8 @@ export function JobCard(props: JobCardProps) {
       <Cover url={coverOf(props.job)} />
       <DragHandle class={styles.handle} hidden={!props.movable} />
       <Title id={titleId} job={props.job} />
-      <Badge class={styles.badge} tone={badgeTone(props.job.state)}>
-        {STATE_LABELS[props.job.state]}
+      <Badge class={styles.badge} tone={STATE_TONES[props.job.state]}>
+        {STATE_TRAITS[props.job.state].label}
       </Badge>
       <Meta
         job={props.job}

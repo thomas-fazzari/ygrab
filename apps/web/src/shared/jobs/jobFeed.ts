@@ -6,7 +6,7 @@ import type { ApiEvent } from "@/shared/api/events.ts";
 import type { Cooldown, Job } from "@/shared/api/schemas.ts";
 import { scan } from "@/shared/iterators.ts";
 import { nameOf } from "./jobNames.ts";
-import { STATE_LABELS } from "./jobStates.ts";
+import { STATE_TRAITS } from "./jobStates.ts";
 
 export interface JobFeed {
   readonly jobs: Job[];
@@ -31,7 +31,7 @@ function announce(feed: JobFeed, changed: Job) {
   const previous = feed.jobs.find((job) => job.id === changed.id);
   return previous?.state === changed.state
     ? feed.announcement
-    : `${nameOf(changed)}: ${STATE_LABELS[changed.state]}`;
+    : `${nameOf(changed)}: ${STATE_TRAITS[changed.state].label}`;
 }
 
 function announceRemoval(feed: JobFeed, id: Job["id"]) {

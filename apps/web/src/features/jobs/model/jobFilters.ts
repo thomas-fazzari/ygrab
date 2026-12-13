@@ -1,7 +1,7 @@
-import { match } from "ts-pattern";
-
 import type { Job, JobMode } from "@/shared/api/schemas.ts";
 import { nameOf } from "@/shared/jobs/jobNames.ts";
+import { isFinished } from "@/shared/jobs/jobStates.ts";
+import type { FinishedState } from "@/shared/jobs/jobStates.ts";
 
 export const STATE_FILTERS = [
   "active",
@@ -10,7 +10,7 @@ export const STATE_FILTERS = [
   "failed",
   "skipped",
   "expired",
-] as const;
+] as const satisfies readonly ("active" | FinishedState)[];
 export type StateFilter = (typeof STATE_FILTERS)[number];
 
 export const STATE_FILTER_LABELS: Readonly<Record<StateFilter, string>> = {
@@ -28,15 +28,7 @@ export interface JobFilters {
   readonly modes: readonly JobMode[];
 }
 
-const stateFilterOf = (job: Job) =>
-  match<Job["state"], StateFilter>(job.state)
-    .with("queued", "resolving", "downloading", "waiting", "packaging", () => "active")
-    .with("ready", () => "ready")
-    .with("incomplete", () => "incomplete")
-    .with("failed", () => "failed")
-    .with("skipped", () => "skipped")
-    .with("expired", () => "expired")
-    .exhaustive();
+const stateFilterOf = (job: Job): StateFilter => (isFinished(job) ? job.state : "active");
 
 const searchTextOf = (job: Job) =>
   [nameOf(job), job.title ?? "", job.url, ...job.artists, ...job.tracks.map((track) => track.title)]

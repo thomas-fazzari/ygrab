@@ -5,7 +5,6 @@ import { formatBytes } from "@/shared/bytes.ts";
 import { formatClock, formatRelative } from "@/shared/clock.ts";
 import { isYouTubeMusicLink, nameOf, videoIdOf } from "./jobNames.ts";
 import { isFinished, isQueued, isRunning } from "./jobStates.ts";
-import type { BadgeTone } from "@/shared/ui/Badge/Badge.tsx";
 
 type JobState = Job["state"];
 
@@ -99,14 +98,6 @@ export const doneTracks = (job: Job) => job.tracks.filter((track) => track.state
 
 export const missingTracksText = (job: Job) =>
   `${plural(job.tracks.length - doneTracks(job), "track")} missing`;
-
-export const badgeTone = (state: JobState) =>
-  match<JobState, BadgeTone>(state)
-    .with("queued", "waiting", "skipped", "expired", () => "quiet")
-    .with("resolving", "downloading", "packaging", () => "live")
-    .with("ready", "incomplete", () => "done")
-    .with("failed", () => "error")
-    .exhaustive();
 
 /** Returns the parts of the line under the title, such as the artists and the kind of job. */
 export function metaOf(job: Job) {
