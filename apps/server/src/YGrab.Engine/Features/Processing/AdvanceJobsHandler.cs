@@ -283,37 +283,15 @@ public static partial class AdvanceJobs
             if (packaging is not { State: JobState.Packaging })
                 return new Stepped();
 
-            Cover? cover = null;
-            ReleaseDetails? details = null;
-            EnrichmentFailure? enrichmentFailure = null;
-            var lyrics = ImmutableDictionary<int, TrackLyrics>.Empty;
-            if (packaging.Release is { } release)
+            var (file, enrichmentFailure) = packaging.Request switch
             {
-                cover = await covers.FetchAsync(release.CoverUrl, cancellationToken);
-                switch (await enricher.EnrichAsync(release, cancellationToken))
-                {
-                    case ReleaseDetails found:
-                        details = found;
-                        break;
-                    case NotEnriched missed:
-                        enrichmentFailure = missed.Failure;
-                        LogNotEnriched(job.Id.Value, missed.Failure);
-                        break;
-                    default:
-                        throw Unreachable.NullUnion();
-                }
-
-                metrics.RecordEnrichment(enrichmentFailure);
-                lyrics = await FindLyricsAsync(packaging, release, cancellationToken);
-            }
-
-            var file = await output.PackageAsync(
-                packaging,
-                cover,
-                details,
-                lyrics,
-                cancellationToken
-            );
+                JobRequest.Video video => (PackageVideo(packaging, video.VideoId), null),
+                JobRequest.Audio audio => await PackageAudioAsync(
+                    packaging,
+                    audio.Link,
+                    cancellationToken
+                ),
+            };
             var finished = timeProvider.GetUtcNow();
             var done = await jobs.UpdateAsync(
                 job.Id,
@@ -325,16 +303,68 @@ public static partial class AdvanceJobs
             return Pause(done);
         }
 
-        private async ValueTask<ImmutableDictionary<int, TrackLyrics>> FindLyricsAsync(
-            Job job,
+        private async ValueTask<(
+            PackagedFile File,
+            EnrichmentFailure? EnrichmentFailure
+        )> PackageAudioAsync(Job job, MusicLink link, CancellationToken cancellationToken)
+        {
+            var release = job.Release
+                ?? throw new InvalidOperationException($"Job {job.Id} has no release to package.");
+            var tracks = job
+                .Tracks.Where(track => track.State is TrackState.Done)
+                .Select(track => track.Track)
+                .ToImmutableArray();
+            var cover = await covers.FetchAsync(release.CoverUrl, cancellationToken);
+            var (details, enrichmentFailure) = await EnrichAsync(
+                job.Id,
+                release,
+                cancellationToken
+            );
+            var lyrics = await FindLyricsAsync(release, tracks, cancellationToken);
+            var layout = link is TrackLink ? AudioLayout.Track : AudioLayout.Album;
+            var file = await output.PackageAudioAsync(
+                job.Id,
+                new AudioPackage(release, tracks, layout, cover, details, lyrics),
+                cancellationToken
+            );
+            return (file, enrichmentFailure);
+        }
+
+        private async ValueTask<(ReleaseDetails? Details, EnrichmentFailure? Failure)> EnrichAsync(
+            JobId jobId,
             Release release,
             CancellationToken cancellationToken
         )
         {
-            var tracks = job
-                .Tracks.Where(track => track.State is TrackState.Done)
-                .Select(track => track.Track)
-                .ToList();
+            (ReleaseDetails? Details, EnrichmentFailure? Failure) outcome =
+                await enricher.EnrichAsync(release, cancellationToken) switch
+                {
+                    ReleaseDetails found => (found, null),
+                    NotEnriched missed => (null, missed.Failure),
+                    null => throw Unreachable.NullUnion(),
+                };
+            if (outcome.Failure is { } failure)
+                LogNotEnriched(jobId.Value, failure);
+
+            metrics.RecordEnrichment(outcome.Failure);
+            return outcome;
+        }
+
+        private PackagedFile PackageVideo(Job job, VideoId videoId)
+        {
+            var info = job.KeptVideo
+                ?? throw new InvalidOperationException(
+                    $"Job {job.Id} has no kept video to package."
+                );
+            return output.PackageVideo(job.Id, videoId, info);
+        }
+
+        private async ValueTask<ImmutableDictionary<int, TrackLyrics>> FindLyricsAsync(
+            Release release,
+            ImmutableArray<ReleaseTrack> tracks,
+            CancellationToken cancellationToken
+        )
+        {
             var outcomes = await lyricsSource.FindAsync(release, tracks, cancellationToken);
             var found = ImmutableDictionary.CreateBuilder<int, TrackLyrics>();
             foreach (var (number, outcome) in outcomes)

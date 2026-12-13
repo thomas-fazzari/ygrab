@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Microsoft.Extensions.Options;
-using YGrab.Domain;
 using YGrab.Engine.Jobs;
 using YGrab.Infrastructure.Configuration;
 using YGrab.Infrastructure.Output;
@@ -30,20 +29,8 @@ public sealed class JobOutputTests : IDisposable
         var source = Path.Combine(tracks.FullName, $"{request.VideoId.Value}.mkv");
         await File.WriteAllTextAsync(source, "video", TestContext.Current.CancellationToken);
 
-        var first = await output.PackageAsync(
-            job,
-            cover: null,
-            details: null,
-            ImmutableDictionary<int, TrackLyrics>.Empty,
-            TestContext.Current.CancellationToken
-        );
-        var second = await output.PackageAsync(
-            job,
-            cover: null,
-            details: null,
-            ImmutableDictionary<int, TrackLyrics>.Empty,
-            TestContext.Current.CancellationToken
-        );
+        var first = output.PackageVideo(job.Id, request.VideoId, Samples.VideoDetails);
+        var second = output.PackageVideo(job.Id, request.VideoId, Samples.VideoDetails);
 
         second.Should().Be(first);
         first

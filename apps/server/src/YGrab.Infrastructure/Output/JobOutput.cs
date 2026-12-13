@@ -38,20 +38,57 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
     private const string ALBUM_FILE_BASE_NAME = "package";
     private const string TRACK_FILE_BASE_NAME = "track";
 
-    public async ValueTask<PackagedFile> PackageAsync(
-        Job job,
-        Cover? cover,
-        ReleaseDetails? details,
-        IReadOnlyDictionary<int, TrackLyrics> lyrics,
+    public async ValueTask<PackagedFile> PackageAudioAsync(
+        JobId jobId,
+        AudioPackage package,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(package);
 
-        var name = job.Request is JobRequest.Video video
-            ? PackageVideo(job, video)
-            : await PackageAudioAsync(job, cover, details, lyrics, cancellationToken);
-        return new PackagedFile(name, new FileInfo(PathOf(job.Id, name)).Length);
+        var sources = package.Tracks.Select(track => Tag(jobId, package, track)).ToList();
+        var name =
+            package.Layout is AudioLayout.Track
+                ? ReleaseNaming.SingleName(package.Tracks[0], Path.GetExtension(sources[0]))
+                : ReleaseNaming.AlbumName(package.Release) + ZIP_EXTENSION;
+        Directory.CreateDirectory(storage.Value.OutputDirectory(jobId));
+        var path = PathOf(jobId, name);
+        var temporary = path + TEMPORARY_EXTENSION;
+
+        // A crash can leave a temporary file, which a zip cannot overwrite
+        File.Delete(temporary);
+
+        if (package.Layout is AudioLayout.Track)
+            File.Copy(sources[0], temporary);
+        else
+            await WriteAlbumAsync(temporary, package, sources, cancellationToken);
+
+        File.Move(temporary, path, overwrite: true);
+        return Packaged(jobId, name);
+    }
+
+    public PackagedFile PackageVideo(JobId jobId, VideoId videoId, VideoInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+
+        var output = Directory.CreateDirectory(storage.Value.OutputDirectory(jobId)).FullName;
+        var source = storage.Value.FindTrackFile(jobId, videoId);
+        if (source is null)
+        {
+            // An earlier run moved the file before it crashed
+            var packaged = Directory
+                .EnumerateFiles(output, $"{TRACK_FILE_BASE_NAME}.*")
+                .FirstOrDefault()
+                ?? throw new FileNotFoundException($"Job {jobId} has no video file.");
+            return Packaged(
+                jobId,
+                ReleaseNaming.VideoName(videoId, info, Path.GetExtension(packaged))
+            );
+        }
+
+        var extension = Path.GetExtension(source);
+        File.Move(source, Path.Combine(output, TRACK_FILE_BASE_NAME + extension), overwrite: true);
+        return Packaged(jobId, ReleaseNaming.VideoName(videoId, info, extension));
     }
 
     public string? FindFile(JobId jobId, string fileName)
@@ -76,129 +113,57 @@ internal sealed class JobOutput(IOptions<StorageOptions> storage) : IJobOutput
             Directory.Delete(directory, recursive: true);
     }
 
-    private async ValueTask<string> PackageAudioAsync(
-        Job job,
-        Cover? cover,
-        ReleaseDetails? details,
-        IReadOnlyDictionary<int, TrackLyrics> lyrics,
+    private PackagedFile Packaged(JobId jobId, string name) =>
+        new(name, new FileInfo(PathOf(jobId, name)).Length);
+
+    private string Tag(JobId jobId, AudioPackage package, ReleaseTrack track)
+    {
+        var source = TrackFile(jobId, track);
+        TrackTagger.Write(
+            source,
+            package.Release,
+            track,
+            package.Cover,
+            package.Details,
+            package.Lyrics.GetValueOrDefault(track.Number)
+        );
+        return source;
+    }
+
+    private static async Task WriteAlbumAsync(
+        string temporary,
+        AudioPackage package,
+        IReadOnlyList<string> sources,
         CancellationToken cancellationToken
     )
     {
-        var release = job.Release
-            ?? throw new InvalidOperationException($"Job {job.Id} has no release to package.");
-        var done = job.Tracks.Where(track => track.State is TrackState.Done).ToList();
-        Directory.CreateDirectory(storage.Value.OutputDirectory(job.Id));
-
-        var (name, build) = job.Request is JobRequest.Audio { Link: TrackLink }
-            ? PackageSingle(job.Id, release, done[0].Track, cover, details, lyrics)
-            : PackageAlbum(job.Id, release, done, cover, details, lyrics);
-        var path = PathOf(job.Id, name);
-        var temporary = path + TEMPORARY_EXTENSION;
-
-        // A crash can leave a temporary file, which a zip cannot overwrite
-        File.Delete(temporary);
-
-        await build(temporary, cancellationToken);
-        File.Move(temporary, path, overwrite: true);
-        return name;
-    }
-
-    // The video is already tagged by yt-dlp, so a rename on the same file system is enough
-    private string PackageVideo(Job job, JobRequest.Video request)
-    {
-        var info = job.KeptVideo
-            ?? throw new InvalidOperationException($"Job {job.Id} has no kept video to package.");
-        var output = Directory.CreateDirectory(storage.Value.OutputDirectory(job.Id)).FullName;
-        var source = storage.Value.FindTrackFile(job.Id, request.VideoId);
-        if (source is null)
+        var folder = ReleaseNaming.AlbumName(package.Release);
+        await using var zip = await ZipFile.OpenAsync(
+            temporary,
+            ZipArchiveMode.Create,
+            cancellationToken
+        );
+        foreach (var (track, source) in package.Tracks.Zip(sources))
         {
-            // An earlier run moved the file before it crashed
-            var packaged = Directory
-                .EnumerateFiles(output, $"{TRACK_FILE_BASE_NAME}.*")
-                .FirstOrDefault()
-                ?? throw new FileNotFoundException($"Job {job.Id} has no video file.");
-            return ReleaseNaming.VideoName(request.VideoId, info, Path.GetExtension(packaged));
-        }
-
-        var extension = Path.GetExtension(source);
-        File.Move(source, Path.Combine(output, TRACK_FILE_BASE_NAME + extension), overwrite: true);
-        return ReleaseNaming.VideoName(request.VideoId, info, extension);
-    }
-
-    private (string Name, Func<string, CancellationToken, ValueTask> Build) PackageSingle(
-        JobId jobId,
-        Release release,
-        ReleaseTrack track,
-        Cover? cover,
-        ReleaseDetails? details,
-        IReadOnlyDictionary<int, TrackLyrics> lyrics
-    )
-    {
-        var source = TrackFile(jobId, track);
-        return (ReleaseNaming.SingleName(track, Path.GetExtension(source)), (temporary, _) =>
-        {
-            TrackTagger.Write(
+            var entry = $"{folder}/{ReleaseNaming.EntryName(track, Path.GetExtension(source))}";
+            // Audio streams are already compressed
+            await zip.CreateEntryFromFileAsync(
                 source,
-                release,
-                track,
-                cover,
-                details,
-                lyrics.GetValueOrDefault(track.Number)
-            );
-            File.Copy(source, temporary, overwrite: true);
-            return ValueTask.CompletedTask;
-        });
-    }
-
-    private (string Name, Func<string, CancellationToken, ValueTask> Build) PackageAlbum(
-        JobId jobId,
-        Release release,
-        List<JobTrack> done,
-        Cover? cover,
-        ReleaseDetails? details,
-        IReadOnlyDictionary<int, TrackLyrics> lyrics
-    )
-    {
-        var folder = ReleaseNaming.AlbumName(release);
-        return (folder + ZIP_EXTENSION, async (temporary, cancellationToken) =>
-        {
-            await using var zip = await ZipFile.OpenAsync(
-                temporary,
-                ZipArchiveMode.Create,
+                entry,
+                CompressionLevel.NoCompression,
                 cancellationToken
             );
-            foreach (var jobTrack in done)
-            {
-                var source = TrackFile(jobId, jobTrack.Track);
-                TrackTagger.Write(
-                    source,
-                    release,
-                    jobTrack.Track,
-                    cover,
-                    details,
-                    lyrics.GetValueOrDefault(jobTrack.Track.Number)
-                );
-                var entry =
-                    $"{folder}/{ReleaseNaming.EntryName(jobTrack.Track, Path.GetExtension(source))}";
-                // Audio streams are already compressed
-                await zip.CreateEntryFromFileAsync(
-                    source,
-                    entry,
-                    CompressionLevel.NoCompression,
-                    cancellationToken
-                );
-            }
+        }
 
-            if (cover is not null)
-            {
-                var entry = zip.CreateEntry(
-                    $"{folder}/{COVER_FILE_NAME}",
-                    CompressionLevel.NoCompression
-                );
-                await using var stream = await entry.OpenAsync(cancellationToken);
-                await stream.WriteAsync(cover.Jpeg, cancellationToken);
-            }
-        });
+        if (package.Cover is not { } cover)
+            return;
+
+        var coverEntry = zip.CreateEntry(
+            $"{folder}/{COVER_FILE_NAME}",
+            CompressionLevel.NoCompression
+        );
+        await using var stream = await coverEntry.OpenAsync(cancellationToken);
+        await stream.WriteAsync(cover.Jpeg, cancellationToken);
     }
 
     private string TrackFile(JobId jobId, ReleaseTrack track) =>
