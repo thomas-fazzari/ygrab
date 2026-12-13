@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-13",
+    "changes": [
+      {
+        "type": "fix",
+        "text": "list every live job and look up a job by its full id",
+        "author": "thomas-fazzari",
+        "sha": "a644668cd34210e775db3385da73684a53bf138b"
+      },
+      {
+        "type": "fix",
+        "text": "save the cooldown before the rate-limited job and read it at write time",
+        "author": "thomas-fazzari",
+        "sha": "308fabb3e46262d42a7c853cbcf2a80ed30c6c23"
+      },
+      {
+        "type": "fix",
+        "text": "make job admission and sweeps atomic",
+        "author": "thomas-fazzari",
+        "sha": "907492c7e5489adc1806a758a70e379c88617bfa"
+      },
+      {
+        "type": "fix",
+        "text": "save job changes even when the request is cancelled",
+        "author": "thomas-fazzari",
+        "sha": "74ef094c6c7563ad3fa17bf4818ecff35e752b0c"
+      }
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-11-30",
     "changes": [
