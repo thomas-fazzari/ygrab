@@ -14,7 +14,7 @@ internal abstract class ApiCommand : Command
     protected ApiCommand(CliSession session, string name, string description)
         : base(name, description)
     {
-        Session = session;
+        Reporter = session.Reporter;
         SetAction(
             async (parse, cancellationToken) =>
                 session.Api() is { } api
@@ -23,9 +23,7 @@ internal abstract class ApiCommand : Command
         );
     }
 
-    protected CliSession Session { get; }
-
-    protected Reporter Reporter => Session.Reporter;
+    protected Reporter Reporter { get; }
 
     protected abstract Task<int> RunAsync(
         ApiClient api,

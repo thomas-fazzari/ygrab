@@ -1,6 +1,7 @@
 import type { Status } from "@/shared/api/schemas.ts";
 import { formatBytes } from "@/shared/bytes.ts";
 import { formatClock, formatDuration } from "@/shared/clock.ts";
+import { pausedUntil } from "@/shared/jobs/cooldown.ts";
 import type { JobFeed } from "@/shared/jobs/jobFeed.ts";
 import { isQueued, isRunning } from "@/shared/jobs/jobStates.ts";
 import { CURRENT_VERSION } from "@/shared/version.ts";
@@ -25,8 +26,8 @@ export const toolFacts = (status: Status): FactGroup =>
   status.components.map(({ name, version }) => ({ key: name, value: version ?? UNKNOWN }));
 
 function pausedText(feed: JobFeed, now: number) {
-  const until = feed.cooldown?.until ?? null;
-  return until !== null && Date.parse(until) > now ? `until ${formatClock(until)}` : "no";
+  const until = pausedUntil(feed.cooldown, now);
+  return until === null ? "no" : `until ${formatClock(until)}`;
 }
 
 export const queueFacts = (feed: JobFeed, now: number): FactGroup => [

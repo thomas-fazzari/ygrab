@@ -5,7 +5,6 @@ using System.Collections.Immutable;
 using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Text.Json;
 using YGrab.Cli.Api;
 using YGrab.Contracts;
 using YGrab.Contracts.Jobs;
@@ -100,13 +99,13 @@ internal static class JobEvents
         item.EventType switch
         {
             EventNames.SNAPSHOT => new JobUpdate.Snapshot(
-                JsonSerializer.Deserialize(item.Data, ApiJsonContext.Default.SnapshotDto)!.Jobs
+                RequiredJson.Deserialize(item.Data, ApiJsonContext.Default.SnapshotDto).Jobs
             ),
             EventNames.JOB => new JobUpdate.Changed(
-                JsonSerializer.Deserialize(item.Data, ApiJsonContext.Default.JobDto)!
+                RequiredJson.Deserialize(item.Data, ApiJsonContext.Default.JobDto)
             ),
             EventNames.JOB_REMOVED => new JobUpdate.Removed(
-                JsonSerializer.Deserialize(item.Data, ApiJsonContext.Default.JobRemovedDto)!.Id
+                RequiredJson.Deserialize(item.Data, ApiJsonContext.Default.JobRemovedDto).Id
             ),
             _ => null,
         };

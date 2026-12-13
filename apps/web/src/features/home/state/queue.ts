@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { action, createOptimistic } from "solid-js";
 
 import { endCooldown, moveJob } from "@/shared/api/client.ts";
 import { failureOf } from "@/shared/api/failures.ts";
@@ -13,14 +13,15 @@ export async function move(id: JobId, before: JobId | null) {
 }
 
 export function createResume() {
-  const [sending, setSending] = createSignal(false);
-  const resume = async () => {
+  const [sending, setSending] = createOptimistic(false);
+  const resume = action(async function* () {
     setSending(true);
-    const failure = failureOf(await endCooldown());
-    setSending(false);
+    const result = await endCooldown();
+    yield;
+    const failure = failureOf(result);
     if (failure !== null) {
       notifyError("Cannot resume the jobs", failure);
     }
-  };
+  });
   return { sending, resume };
 }

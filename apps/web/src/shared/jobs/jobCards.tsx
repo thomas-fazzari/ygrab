@@ -6,6 +6,7 @@ import { JobCard } from "./JobCard.tsx";
 import type { JobFeed } from "./jobFeed.ts";
 import { isQueued } from "./jobStates.ts";
 import { activeJobs, originalOf } from "./jobView.ts";
+import { pausedUntil } from "./cooldown.ts";
 import type { CardContext } from "./jobView.ts";
 
 /**
@@ -18,10 +19,7 @@ export function createJobCards(
   shown: Accessor<readonly Job[]>,
   now: Accessor<number>,
 ) {
-  const cooldownUntil = createMemo(() => {
-    const until = feed.cooldown?.until ?? null;
-    return until !== null && Date.parse(until) > now() ? until : null;
-  });
+  const cooldownUntil = createMemo(() => pausedUntil(feed.cooldown, now()));
   const queued = createMemo(() => activeJobs(feed.jobs).filter((job) => isQueued(job)));
   const contextOf = (job: Job): CardContext => ({
     ahead: queued().indexOf(job),
