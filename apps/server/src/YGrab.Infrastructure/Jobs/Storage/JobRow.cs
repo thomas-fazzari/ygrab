@@ -49,13 +49,6 @@ internal static class JobRowMapper
     private const string TRACK_KIND = "track";
     private const string VIDEO_KIND = "video";
 
-    private const string QUALITY720 = "720p";
-    private const string QUALITY1080 = "1080p";
-    private const string QUALITY1440 = "1440p";
-    private const string QUALITY2160 = "2160p";
-    private const string QUALITY_BEST = "best";
-    private const string QUALITY_AUDIO = "audio";
-
     private const string QUEUED_STATUS = "queued";
     private const string RESOLVING_STATUS = "resolving";
     private const string DOWNLOADING_STATUS = "downloading";
@@ -67,14 +60,39 @@ internal static class JobRowMapper
     private const string SKIPPED_STATUS = "skipped";
     private const string EXPIRED_STATUS = "expired";
 
-    private const string NO_MATCH_FAILURE = "no_match";
-    private const string UNREACHABLE_FAILURE = "unreachable";
-    private const string PROVIDER_ERROR_FAILURE = "provider_error";
+    private static readonly StoredCodes<VideoQuality> _qualities = new(
+        "quality",
+        new Dictionary<VideoQuality, string>
+        {
+            [VideoQuality.P720] = "720p",
+            [VideoQuality.P1080] = "1080p",
+            [VideoQuality.P1440] = "1440p",
+            [VideoQuality.P2160] = "2160p",
+            [VideoQuality.Best] = "best",
+            [VideoQuality.Audio] = "audio",
+        }
+    );
 
-    private const string PENDING_STATE = "pending";
-    private const string DONE_STATE = "done";
-    private const string MISSING_STATE = "missing";
-    private const string REFUSED_STATE = "refused";
+    private static readonly StoredCodes<EnrichmentFailure> _enrichmentFailures = new(
+        "enrichment failure",
+        new Dictionary<EnrichmentFailure, string>
+        {
+            [EnrichmentFailure.NoMatch] = "no_match",
+            [EnrichmentFailure.Unreachable] = "unreachable",
+            [EnrichmentFailure.ProviderError] = "provider_error",
+        }
+    );
+
+    private static readonly StoredCodes<TrackState> _trackStates = new(
+        "track state",
+        new Dictionary<TrackState, string>
+        {
+            [TrackState.Pending] = "pending",
+            [TrackState.Done] = "done",
+            [TrackState.Missing] = "missing",
+            [TrackState.Refused] = "refused",
+        }
+    );
 
     public static JobRow ToRow(Job job)
     {
@@ -101,7 +119,7 @@ internal static class JobRowMapper
             columns.FileSize,
             columns.DuplicateOf is { } duplicate ? GuidBlob.ToBlob(duplicate.Value) : null,
             columns.FinishedAt?.ToUnixTimeMilliseconds(),
-            job.EnrichmentFailure is { } failure ? Describe(failure) : null
+            job.EnrichmentFailure is { } failure ? _enrichmentFailures.Code(failure) : null
         );
     }
 
@@ -135,7 +153,7 @@ internal static class JobRowMapper
                 ToResolved(row.Release, row.Tracks),
                 ToKeptVideo(row.VideoTitle, row.VideoChannel),
                 checked((int)row.Attempt),
-                row.EnrichmentFailure is { } failure ? ToEnrichmentFailure(failure) : null
+                row.EnrichmentFailure is { } failure ? _enrichmentFailures.Value(failure) : null
             );
     }
 
@@ -152,16 +170,7 @@ internal static class JobRowMapper
             JobRequest.Video video => (
                 VIDEO_KIND,
                 video.VideoId.Value,
-                video.Quality switch
-                {
-                    VideoQuality.P720 => QUALITY720,
-                    VideoQuality.P1080 => QUALITY1080,
-                    VideoQuality.P1440 => QUALITY1440,
-                    VideoQuality.P2160 => QUALITY2160,
-                    VideoQuality.Best => QUALITY_BEST,
-                    VideoQuality.Audio => QUALITY_AUDIO,
-                    _ => throw new InvalidOperationException("A video has an unknown quality."),
-                }
+                _qualities.Code(video.Quality)
             ),
         };
 
@@ -265,7 +274,7 @@ internal static class JobRowMapper
         {
             VIDEO_KIND => new JobRequest.Video(
                 VideoId.Create(id).GetStoredValue(),
-                ToQuality(
+                _qualities.Value(
                     quality ?? throw new InvalidOperationException("A video row has no quality.")
                 )
             ),
@@ -277,38 +286,6 @@ internal static class JobRowMapper
             _ => throw new InvalidOperationException($"A job row has the link kind {kind}."),
         };
     }
-
-    private static VideoQuality ToQuality(string quality) =>
-        quality switch
-        {
-            QUALITY720 => VideoQuality.P720,
-            QUALITY1080 => VideoQuality.P1080,
-            QUALITY1440 => VideoQuality.P1440,
-            QUALITY2160 => VideoQuality.P2160,
-            QUALITY_BEST => VideoQuality.Best,
-            QUALITY_AUDIO => VideoQuality.Audio,
-            _ => throw new InvalidOperationException($"A video row has the quality {quality}."),
-        };
-
-    private static string Describe(EnrichmentFailure failure) =>
-        failure switch
-        {
-            EnrichmentFailure.NoMatch => NO_MATCH_FAILURE,
-            EnrichmentFailure.Unreachable => UNREACHABLE_FAILURE,
-            EnrichmentFailure.ProviderError => PROVIDER_ERROR_FAILURE,
-            _ => throw new InvalidOperationException("A job has an unknown enrichment failure."),
-        };
-
-    private static EnrichmentFailure ToEnrichmentFailure(string failure) =>
-        failure switch
-        {
-            NO_MATCH_FAILURE => EnrichmentFailure.NoMatch,
-            UNREACHABLE_FAILURE => EnrichmentFailure.Unreachable,
-            PROVIDER_ERROR_FAILURE => EnrichmentFailure.ProviderError,
-            _ => throw new InvalidOperationException(
-                $"A job row has the enrichment failure {failure}."
-            ),
-        };
 
     private static VideoInfo? ToKeptVideo(string? title, string? channel)
     {
@@ -343,14 +320,7 @@ internal static class JobRowMapper
                     track.Track.Number,
                     Durations.ToSeconds(track.Track.Duration),
                     track.Track.Explicit,
-                    track.State switch
-                    {
-                        TrackState.Pending => PENDING_STATE,
-                        TrackState.Done => DONE_STATE,
-                        TrackState.Missing => MISSING_STATE,
-                        TrackState.Refused => REFUSED_STATE,
-                        _ => throw new InvalidOperationException("A track has an unknown state."),
-                    },
+                    _trackStates.Code(track.State),
                     track.Error
                 )),
             ],
@@ -397,16 +367,7 @@ internal static class JobRowMapper
                     Durations.FromSeconds(document.Seconds),
                     document.Explicit
                 ),
-                document.State switch
-                {
-                    PENDING_STATE => TrackState.Pending,
-                    DONE_STATE => TrackState.Done,
-                    MISSING_STATE => TrackState.Missing,
-                    REFUSED_STATE => TrackState.Refused,
-                    _ => throw new InvalidOperationException(
-                        $"A stored track has the state {document.State}."
-                    ),
-                },
+                _trackStates.Value(document.State),
                 document.Error
             )),
         ];

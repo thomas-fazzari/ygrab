@@ -1,33 +1,30 @@
 import type { Job } from "@/shared/api/schemas.ts";
 
-const RUNNING: ReadonlySet<Job["state"]> = new Set([
-  "resolving",
-  "downloading",
-  "waiting",
-  "packaging",
-]);
+type JobState = Job["state"];
 
-const FINISHED: ReadonlySet<Job["state"]> = new Set([
-  "ready",
-  "incomplete",
-  "failed",
-  "skipped",
-  "expired",
-]);
+interface StateTraits {
+  readonly phase: "queued" | "running" | "finished";
+  readonly label: string;
+}
 
-export const STATE_LABELS: Readonly<Record<Job["state"], string>> = {
-  queued: "queued",
-  resolving: "looking up",
-  downloading: "downloading",
-  waiting: "retrying",
-  packaging: "finishing",
-  ready: "ready",
-  incomplete: "incomplete",
-  failed: "failed",
-  skipped: "duplicate",
-  expired: "expired",
-};
+export const STATE_TRAITS = {
+  queued: { phase: "queued", label: "queued" },
+  resolving: { phase: "running", label: "looking up" },
+  downloading: { phase: "running", label: "downloading" },
+  waiting: { phase: "running", label: "retrying" },
+  packaging: { phase: "running", label: "finishing" },
+  ready: { phase: "finished", label: "ready" },
+  incomplete: { phase: "finished", label: "incomplete" },
+  failed: { phase: "finished", label: "failed" },
+  skipped: { phase: "finished", label: "duplicate" },
+  expired: { phase: "finished", label: "expired" },
+} as const satisfies Readonly<Record<JobState, StateTraits>>;
 
-export const isRunning = (job: Job) => RUNNING.has(job.state);
-export const isQueued = (job: Job) => job.state === "queued";
-export const isFinished = (job: Job) => FINISHED.has(job.state);
+export type FinishedState = {
+  [S in JobState]: (typeof STATE_TRAITS)[S]["phase"] extends "finished" ? S : never;
+}[JobState];
+
+export const isQueued = (job: Job) => STATE_TRAITS[job.state].phase === "queued";
+export const isRunning = (job: Job) => STATE_TRAITS[job.state].phase === "running";
+export const isFinished = (job: Job): job is Job & { readonly state: FinishedState } =>
+  STATE_TRAITS[job.state].phase === "finished";
