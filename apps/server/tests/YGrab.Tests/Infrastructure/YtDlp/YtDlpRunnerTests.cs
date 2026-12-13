@@ -16,51 +16,39 @@ namespace YGrab.Tests.Infrastructure.YtDlp;
 public sealed class YtDlpRunnerTests : IDisposable
 {
     private readonly TempDirectory _temp = new();
+    private readonly JobId _jobId = new(Guid.NewGuid());
 
     public void Dispose() => _temp.Dispose();
+
+    private StorageOptions Storage => new() { DataDirectory = _temp.FullName };
+
+    private string Work => Storage.WorkDirectory(_jobId);
 
     [Fact(Timeout = 10_000)]
     public async Task A_run_leaves_no_copy_of_the_cookies_in_the_work_folder()
     {
         var cookies = await WriteCookiesAsync();
-        var work = Path.Combine(_temp.FullName, "work");
-        // true exits with 0 whatever the arguments, so it stands in for yt-dlp
+        // true exits with 0 whatever the arguments
         var runner = Runner(new YtDlpOptions { Executable = "true", CookiesFile = cookies });
 
-        var failure = await runner.RunAsync(
-            work,
-            Samples.Video("v1"),
-            TimeSpan.FromMinutes(1),
-            [],
-            _ => { },
-            TestContext.Current.CancellationToken
-        );
+        using var download = await DownloadAsync(runner, [], TestContext.Current.CancellationToken);
 
-        failure.Should().BeNull();
-        Directory.EnumerateFiles(work).Should().BeEmpty();
+        download.NoFile.Should().BeTrue();
+        Directory.EnumerateFiles(Work).Should().BeEmpty();
     }
 
     [Fact(Timeout = 10_000)]
     public async Task A_process_that_does_not_start_leaves_no_copy_of_the_cookies()
     {
         var cookies = await WriteCookiesAsync();
-        var work = Path.Combine(_temp.FullName, "work");
         var runner = Runner(
             new YtDlpOptions { Executable = "ygrab-missing-executable", CookiesFile = cookies }
         );
 
-        var run = async () =>
-            await runner.RunAsync(
-                work,
-                Samples.Video("v1"),
-                TimeSpan.FromMinutes(1),
-                [],
-                _ => { },
-                TestContext.Current.CancellationToken
-            );
+        var run = () => DownloadAsync(runner, [], TestContext.Current.CancellationToken).AsTask();
 
         await run.Should().ThrowAsync<Win32Exception>();
-        Directory.EnumerateFiles(work).Should().BeEmpty();
+        Directory.Exists(Work).Should().BeFalse();
     }
 
     [Fact(Timeout = 10_000)]
@@ -68,38 +56,41 @@ public sealed class YtDlpRunnerTests : IDisposable
     public async Task The_caller_arguments_the_cookies_copy_and_the_video_id_reach_yt_dlp()
     {
         var cookies = await WriteCookiesAsync();
-        var work = Path.Combine(_temp.FullName, "work");
         var script = await WriteScriptAsync(
             """
-            printf '%s\n' "$@"
+            printf 'arguments %s\n' "$*"
             while [ "$#" -gt 0 ] && [ "$1" != --cookies ]; do shift; done
-            cat "$2"
+            printf 'cookies %s\n' "$(cat "$2")"
             """
         );
         var runner = Runner(new YtDlpOptions { Executable = script, CookiesFile = cookies });
-        var lines = new List<string>();
 
-        await runner.RunAsync(
-            work,
-            Samples.Video("v1"),
-            TimeSpan.FromMinutes(1),
-            ["--format", "bestaudio"],
-            lines.Add,
+        using var download = await DownloadAsync(
+            runner,
+            ["--embed-metadata"],
             TestContext.Current.CancellationToken
         );
 
-        lines
-            .TakeLast(7)
+        download
+            .Printed("arguments")
             .Should()
-            .Equal(
-                "--format",
-                "bestaudio",
-                "--cookies",
-                Path.Combine(work, YtDlpRunner.COOKIES_COPY_NAME),
-                "--",
-                "v1",
-                await File.ReadAllTextAsync(cookies, TestContext.Current.CancellationToken)
+            .EndWith(
+                string.Join(
+                    ' ',
+                    [
+                        .. YtDlpFormat.Audio.Arguments,
+                        "--embed-metadata",
+                        "--cookies",
+                        Path.Combine(Work, YtDlpRunner.COOKIES_COPY_NAME),
+                        "--",
+                        "v1",
+                    ]
+                )
             );
+        download
+            .Printed("cookies")
+            .Should()
+            .Be(await File.ReadAllTextAsync(cookies, TestContext.Current.CancellationToken));
     }
 
     [Fact(Timeout = 10_000)]
@@ -115,17 +106,10 @@ public sealed class YtDlpRunnerTests : IDisposable
         );
         var runner = Runner(new YtDlpOptions { Executable = script });
 
-        var failure = await runner.RunAsync(
-            Path.Combine(_temp.FullName, "work"),
-            Samples.Video("v1"),
-            TimeSpan.FromMinutes(1),
-            [],
-            _ => { },
-            TestContext.Current.CancellationToken
-        );
+        using var download = await DownloadAsync(runner, [], TestContext.Current.CancellationToken);
 
-        failure
-            .Should()
+        download
+            .Failure.Should()
             .Be(
                 new RemoteFailure.Transient(
                     "HTTP Error 503: Service Unavailable. Giving up after 10 retries"
@@ -160,7 +144,22 @@ public sealed class YtDlpRunnerTests : IDisposable
         return cookies;
     }
 
-    private static YtDlpRunner Runner(YtDlpOptions settings)
+    private ValueTask<YtDlpDownload> DownloadAsync(
+        YtDlpRunner runner,
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken
+    ) =>
+        runner.DownloadAsync(
+            _jobId,
+            Samples.Video("v1"),
+            YtDlpFormat.Audio,
+            TimeSpan.FromMinutes(1),
+            arguments,
+            _ => { },
+            cancellationToken
+        );
+
+    private YtDlpRunner Runner(YtDlpOptions settings)
     {
         using var services = new ServiceCollection()
             .Configure<YtDlpOptions>(options =>
@@ -175,6 +174,7 @@ public sealed class YtDlpRunnerTests : IDisposable
         );
         return new YtDlpRunner(
             options,
+            Options.Create(Storage),
             TimeProvider.System,
             FakeMeterFactory.Instance,
             NullLogger<YtDlpRunner>.Instance

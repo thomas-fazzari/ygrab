@@ -17,11 +17,6 @@ namespace YGrab.Infrastructure.YtDlp;
 /// arguments of the caller.
 /// </para>
 /// <para>
-/// yt-dlp names the file after the video id in the work folder, and prints its path after the
-/// line tag <see cref="FILE_TAG"/>. The caller moves it out, then calls
-/// <see cref="DeleteWork"/>.
-/// </para>
-/// <para>
 /// yt-dlp writes its cookie jar back on exit, so it gets a copy of the cookies file in the work
 /// folder. The copy holds a signed-in YouTube session, so every run deletes it, even one whose
 /// process does not start.
@@ -37,13 +32,13 @@ namespace YGrab.Infrastructure.YtDlp;
 /// </remarks>
 internal sealed partial class YtDlpRunner(
     LastValidOptions<YtDlpOptions> options,
+    IOptions<StorageOptions> storage,
     TimeProvider timeProvider,
     IMeterFactory meterFactory,
     ILogger<YtDlpRunner> logger
 )
 {
-    internal const string FILE_TAG = "file";
-    internal const string NO_FILE_MESSAGE = "YouTube sent no file.";
+    private const string FILE_TAG = "file";
 
     internal const string COOKIES_COPY_NAME = "cookies.txt";
     private const string DISK_FULL_MESSAGE = "No space left on device";
@@ -65,9 +60,86 @@ internal sealed partial class YtDlpRunner(
             description: "The page and API calls that yt-dlp retries or that YouTube rate-limits."
         );
 
-    /// <param name="arguments">The arguments that follow the common ones.</param>
-    /// <returns>Null when yt-dlp exits with 0, otherwise the classified failure.</returns>
-    public async ValueTask<RemoteFailure?> RunAsync(
+    public async ValueTask<YtDlpDownload> DownloadAsync(
+        JobId jobId,
+        VideoId videoId,
+        YtDlpFormat format,
+        TimeSpan timeout,
+        IReadOnlyList<string> arguments,
+        Action<double> progress,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(videoId);
+        ArgumentNullException.ThrowIfNull(format);
+        ArgumentNullException.ThrowIfNull(arguments);
+        ArgumentNullException.ThrowIfNull(progress);
+
+        var work = storage.Value.WorkDirectory(jobId);
+        if (Directory.Exists(work))
+            Directory.Delete(work, recursive: true);
+
+        Directory.CreateDirectory(work);
+
+        var printed = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            var failure = await RunAsync(
+                work,
+                videoId,
+                timeout,
+                [.. format.Arguments, .. arguments],
+                line =>
+                {
+                    if (format.TryParseProgress(line, out var fraction))
+                    {
+                        progress(fraction);
+                        return;
+                    }
+
+                    var (tag, value) = Split(line);
+                    printed[tag] = value;
+                },
+                cancellationToken
+            );
+            return new YtDlpDownload(
+                this,
+                work,
+                failure,
+                printed.GetValueOrDefault(FILE_TAG),
+                printed
+            );
+        }
+        catch
+        {
+            DeleteWork(work);
+            throw;
+        }
+    }
+
+    /// <remarks>
+    /// The next run empties the folder anyway, so a failed delete is only logged.
+    /// </remarks>
+    internal void DeleteWork(string work)
+    {
+        try
+        {
+            if (Directory.Exists(work))
+                Directory.Delete(work, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogWorkNotDeleted(work, exception);
+        }
+    }
+
+    private static (string Tag, string Value) Split(string line)
+    {
+        var space = line.IndexOf(' ', StringComparison.Ordinal);
+        return space < 0 ? (line, string.Empty) : (line[..space], line[(space + 1)..]);
+    }
+
+    private async ValueTask<RemoteFailure?> RunAsync(
         string work,
         VideoId videoId,
         TimeSpan timeout,
@@ -76,15 +148,6 @@ internal sealed partial class YtDlpRunner(
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(videoId);
-        ArgumentNullException.ThrowIfNull(arguments);
-        ArgumentNullException.ThrowIfNull(onLine);
-
-        if (Directory.Exists(work))
-            Directory.Delete(work, recursive: true);
-
-        Directory.CreateDirectory(work);
-
         using var activity = YGrabTelemetry.Source.StartActivity("yt-dlp");
         activity?.SetTag(VIDEO_ID_TAG, videoId.Value);
         try
@@ -106,31 +169,6 @@ internal sealed partial class YtDlpRunner(
         {
             File.Delete(Path.Combine(work, COOKIES_COPY_NAME));
         }
-    }
-
-    /// <remarks>
-    /// The next run empties the folder anyway, so a failed delete is only logged.
-    /// </remarks>
-    public void DeleteWork(string work)
-    {
-        try
-        {
-            if (Directory.Exists(work))
-                Directory.Delete(work, recursive: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            LogWorkNotDeleted(work, exception);
-        }
-    }
-
-    /// <summary>
-    /// Splits an output line into the tag that a print template starts with and the rest.
-    /// </summary>
-    internal static (string Tag, string Value) Split(string line)
-    {
-        var space = line.IndexOf(' ', StringComparison.Ordinal);
-        return space < 0 ? (line, string.Empty) : (line[..space], line[(space + 1)..]);
     }
 
     private async ValueTask<RemoteFailure?> RunProcessAsync(
