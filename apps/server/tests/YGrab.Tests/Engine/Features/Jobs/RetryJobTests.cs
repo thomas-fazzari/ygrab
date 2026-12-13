@@ -44,6 +44,26 @@ public sealed class RetryJobTests
     }
 
     [Fact]
+    public async Task A_retry_cancelled_after_the_job_is_queued_still_saves_it()
+    {
+        var release = Samples.Release(1);
+        var rig = new JobRig(release);
+        var failed = Samples.Downloading(release).Abort("broken", TestTime.Start);
+        rig.Jobs.Load([failed]);
+        rig.Store.Jobs[failed.Id] = failed;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        rig.Store.Saving = request.Cancel;
+
+        var retried = await rig.Retry.HandleAsync(
+            new RetryJob.RetryJobRequest(failed.Id),
+            request.Token
+        );
+
+        retried.Value.Should().BeOfType<RetryJob.Retried>();
+        rig.Store.Jobs[failed.Id].State.Should().BeOfType<JobState.Queued>();
+    }
+
+    [Fact]
     public async Task A_retry_downloads_again_only_the_done_tracks_whose_file_is_gone()
     {
         var release = Samples.Release(3);

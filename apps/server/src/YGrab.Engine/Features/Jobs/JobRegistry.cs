@@ -17,6 +17,9 @@ namespace YGrab.Engine.Jobs;
 /// The store write runs after the lock, since no lock covers I/O. It reads the job when it runs,
 /// so the store ends with the newest job.
 /// </para>
+/// <para>
+/// A failed save keeps the change in memory, and the next save of the job writes it.
+/// </para>
 /// </remarks>
 internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
 {
@@ -88,9 +91,11 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
         CancellationToken cancellationToken
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var (updated, changed) = Apply(id, change);
         if (changed)
-            await store.SaveAsync(() => Get(id), cancellationToken);
+            await store.SaveAsync(() => Get(id), CancellationToken.None);
 
         return updated;
     }

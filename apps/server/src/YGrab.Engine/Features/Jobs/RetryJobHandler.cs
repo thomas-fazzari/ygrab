@@ -53,23 +53,30 @@ public static class RetryJob
 
             var gone = Gone(job);
             var retried = false;
-            var updated = await jobs.UpdateAsync(
-                job.Id,
-                current =>
-                {
-                    retried = current.CanRetry;
-                    return retried ? current.Retry(gone) : current;
-                },
-                cancellationToken
-            );
+            Job? updated;
+            try
+            {
+                updated = await jobs.UpdateAsync(
+                    job.Id,
+                    current =>
+                    {
+                        retried = current.CanRetry;
+                        return retried ? current.Retry(gone) : current;
+                    },
+                    cancellationToken
+                );
+            }
+            finally
+            {
+                // The job is queued in memory even when its save fails, so the runner must wake
+                if (retried)
+                    signal.Ring();
+            }
+
             if (updated is null)
                 return new NotFound();
 
-            if (!retried)
-                return new NotRetryable();
-
-            signal.Ring();
-            return new Retried();
+            return retried ? new Retried() : new NotRetryable();
         }
 
         private HashSet<VideoId> Gone(Job job) =>
