@@ -13,6 +13,8 @@ internal sealed class InMemoryJobStore : IJobStore
 {
     public Dictionary<JobId, Job> Jobs { get; } = [];
 
+    public Action? Inserting { get; set; }
+
     public Action? Saving { get; set; }
 
     public Cooldown Cooldown { get; set; } = Cooldown.None;
@@ -22,6 +24,7 @@ internal sealed class InMemoryJobStore : IJobStore
 
     public ValueTask InsertAsync(Job job, CancellationToken cancellationToken)
     {
+        Inserting?.Invoke();
         Jobs.Add(job.Id, job);
         return ValueTask.CompletedTask;
     }

@@ -173,23 +173,24 @@ public static partial class AdvanceJobs
             var now = timeProvider.GetUtcNow();
             return lookup switch
             {
-                Release release when jobs.FindCover(job, release) is { } duplicate => Pause(
-                    await jobs.UpdateAsync(
-                        job.Id,
-                        current => current.Skip(duplicate.Id, now),
-                        cancellationToken
-                    )
-                ),
                 Release release => Pause(
                     await jobs.UpdateAsync(
                         job.Id,
-                        current => current.Resolve(release),
+                        current => ResolveOrSkip(current, release, now),
                         cancellationToken
                     )
                 ),
                 RemoteFailure failure => await FailAsync(job, failure, run, cancellationToken),
                 null => throw Unreachable.NullUnion(),
             };
+        }
+
+        private Job ResolveOrSkip(Job job, Release release, DateTimeOffset now)
+        {
+            var resolved = job.Resolve(release);
+            return jobs.FindResolvedCover(resolved) is { } duplicate
+                ? job.Skip(duplicate.Id, now)
+                : resolved;
         }
 
         private async ValueTask<AdvanceJobsOutcome> DownloadAsync(

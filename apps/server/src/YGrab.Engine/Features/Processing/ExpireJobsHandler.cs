@@ -20,9 +20,6 @@ namespace YGrab.Engine.Jobs;
 /// <para>
 /// A failed job keeps its state and loses its folder.
 /// </para>
-/// <para>
-/// The sweep reads each job again right before it acts on it, since a retry can have queued it.
-/// </para>
 /// </remarks>
 public static partial class ExpireJobs
 {
@@ -69,15 +66,28 @@ public static partial class ExpireJobs
             if (jobs.Get(id) is not { } job)
                 return;
 
-            if (retention.RemovedAt(job) < now)
+            var remove = retention.RemovedAt(job) < now;
+            if (!remove && !IsDue(job, retention, now))
+                return;
+
+            if (!jobs.TryReserve(job))
+                return;
+
+            try
             {
-                await removal.RemoveAsync(id);
-                return;
+                if (remove)
+                    await removal.RemoveAsync(id);
+                else
+                    await ExpireAsync(id, cancellationToken);
             }
+            finally
+            {
+                jobs.Unreserve(id);
+            }
+        }
 
-            if (!IsDue(job, retention, now))
-                return;
-
+        private async ValueTask ExpireAsync(JobId id, CancellationToken cancellationToken)
+        {
             // The folder goes first, so a failed delete leaves the job to the next sweep
             output.Delete(id);
             await jobs.UpdateAsync(id, current => current.Expire(), cancellationToken);

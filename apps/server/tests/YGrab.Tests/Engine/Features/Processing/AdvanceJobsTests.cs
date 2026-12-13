@@ -183,7 +183,7 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         var queued = Samples.QueuedVideo(Samples.VideoRequest(quality: VideoQuality.P2160));
-        await rig.Jobs.AddAsync(queued, Cancellation);
+        await rig.Jobs.AdmitAsync(queued, Cancellation);
 
         await rig.AdvanceAsync(steps: 1);
 

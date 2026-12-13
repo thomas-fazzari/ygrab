@@ -25,6 +25,8 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
 {
     private readonly Lock _lock = new();
     private ImmutableDictionary<JobId, Job> _jobs = [];
+    private ImmutableList<Job> _admitting = [];
+    private ImmutableHashSet<JobId> _reserved = [];
     private long _lastRank;
 
     public Job? Get(JobId id) => Volatile.Read(ref _jobs).GetValueOrDefault(id);
@@ -32,12 +34,8 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
     /// <returns>The newest other job that covers the job, or null when the job forces its link.</returns>
     public Job? FindCover(Job job) => FindCover(job, other => other.Covers(job.Request));
 
-    /// <returns>The newest other job that covers the job resolved to the release, or null when the job forces its link.</returns>
-    public Job? FindCover(Job job, Release release)
-    {
-        var resolved = job.Resolve(release);
-        return FindCover(job, other => other.Covers(resolved));
-    }
+    public Job? FindResolvedCover(Job resolved) =>
+        FindCover(resolved, other => other.Covers(resolved));
 
     public IEnumerable<Job> All() => Volatile.Read(ref _jobs).Values;
 
@@ -70,11 +68,50 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
         }
     }
 
-    public async ValueTask AddAsync(Job job, CancellationToken cancellationToken)
+    /// <returns>The job that covers the job, or null when the job is added.</returns>
+    public async ValueTask<Job?> AdmitAsync(Job job, CancellationToken cancellationToken)
     {
-        await store.InsertAsync(job, cancellationToken);
-        Add(job);
+        lock (_lock)
+        {
+            if (FindCover(job) is { } previous)
+                return previous;
+
+            _admitting = _admitting.Add(job);
+        }
+
+        try
+        {
+            await store.InsertAsync(job, cancellationToken);
+            Add(job);
+            return null;
+        }
+        finally
+        {
+            lock (_lock)
+                _admitting = _admitting.Remove(job);
+        }
     }
+
+    /// <returns>False when the job changed since the caller read it, or is reserved already.</returns>
+    public bool TryReserve(Job job)
+    {
+        lock (_lock)
+        {
+            if (_reserved.Contains(job.Id) || Get(job.Id) != job)
+                return false;
+
+            _reserved = _reserved.Add(job.Id);
+            return true;
+        }
+    }
+
+    public void Unreserve(JobId id)
+    {
+        lock (_lock)
+            _reserved = _reserved.Remove(id);
+    }
+
+    public bool IsReserved(JobId id) => Volatile.Read(ref _reserved).Contains(id);
 
     /// <summary>
     /// Runs the change under the lock, so a registry read inside it sees no concurrent change.
@@ -119,7 +156,8 @@ internal sealed class JobRegistry(ChangeFeed feed, IJobStore store)
             ? null
             : Volatile
                 .Read(ref _jobs)
-                .Values.Where(other => other.Id != job.Id && covers(other))
+                .Values.Concat(Volatile.Read(ref _admitting))
+                .Where(other => other.Id != job.Id && covers(other))
                 .OrderByDescending(other => other.CreatedAt)
                 .FirstOrDefault();
 
