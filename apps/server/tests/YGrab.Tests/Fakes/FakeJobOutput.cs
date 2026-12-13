@@ -19,17 +19,18 @@ internal sealed class FakeJobOutput : IJobOutput
 
     public Action<JobId>? Deleting { get; set; }
 
-    public ValueTask<PackagedFile> PackageAsync(
-        Job job,
-        Cover? cover,
-        ReleaseDetails? details,
-        IReadOnlyDictionary<int, TrackLyrics> lyrics,
+    public ValueTask<PackagedFile> PackageAudioAsync(
+        JobId jobId,
+        AudioPackage package,
         CancellationToken cancellationToken
     )
     {
-        Packaged.Add(details);
+        Packaged.Add(package.Details);
         return ValueTask.FromResult(new PackagedFile(FILE_NAME, FILE_SIZE));
     }
+
+    public PackagedFile PackageVideo(JobId jobId, VideoId videoId, VideoInfo info) =>
+        new(FILE_NAME, FILE_SIZE);
 
     public string? FindFile(JobId jobId, string fileName) => $"/jobs/{jobId.Value:N}/{fileName}";
 
