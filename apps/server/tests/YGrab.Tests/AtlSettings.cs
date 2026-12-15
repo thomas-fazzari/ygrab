@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Runtime.CompilerServices;
-using YGrab.Infrastructure.Output;
+using YGrab.Server.Infrastructure.Output;
 
 namespace YGrab.Tests;
 

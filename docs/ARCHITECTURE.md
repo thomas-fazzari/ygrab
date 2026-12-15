@@ -1,48 +1,84 @@
 # Architecture
 
-YGrab downloads albums and tracks from YouTube Music as tagged audio, or one YouTube video.
+YGrab downloads albums and tracks from YouTube Music as tagged audio, or one YouTube video. Project boundaries: [ADR 1](adr/0001-project-layout-and-enforced-rules.md).
 
-## Layers
+## Call flow
 
 ```mermaid
-flowchart TB
-    browser(["Browser<br/>(SolidJS client)"]) -->|"HTTP"| host["Host<br/>(composition root, endpoints, auth)"]
-    cli["CLI"] -->|"HTTP"| host
-    cli --> contracts["Contracts<br/>(API DTOs and JSON context)"]
-    host --> contracts
-    host --> engine["Engine<br/>(use cases, ports, ChangeFeed)"]
-    host -.->|"registers only"| infrastructure["Infrastructure<br/>(SQLite, yt-dlp, tags, background services)"]
-    host -.->|"registers only"| python["Infrastructure.Python<br/>(ytmusicapi through CSnakes)"]
-    infrastructure --> engine
-    python --> engine
-    engine --> domain["Domain<br/>(Job state machine, value objects, policies)"]
+flowchart LR
+    clients(["Browser, ygrab CLI"])
+    subgraph server["YGrab.Server"]
+        api["Api"]
+        workers["Workers"]
+        features["Features"]
+        integrations["Integrations"]
+    end
+    db[("SQLite")]
+    clients -->|"HTTP"| api
+    api -->|"server-sent events"| clients
+    api --> features
+    workers --> features
+    features --> integrations
+    features --> db
 ```
-
-The edges are enforced by the `apps/server/eng/BannedSymbols.*.txt` files and architecture tests.
-
-Domain is pure: no I/O, time or randomness. The Cli never touches the Engine or SQLite.
-
-## Conventions
-
-- A use case is a static class `<Feature>` in the file `<Feature>Handler.cs`, under `Engine/Features/`. It nests its public `<Feature>Request` record, which implements `ICommand<TOutcome>` or `IQuery<TResult>`, its internal `Handler`, which implements `IRequestHandler<TRequest, TResponse>`, and a public `union <Feature>Outcome`. A handler that returns a shared type (`Done`, `Cooldown`, `Status`) has no outcome union. There is no mediator.
-- `Engine/Features/` groups the use cases by area (`Jobs`, `Processing`, `Cooldown`, `Diagnostics`), next to the services that several of them share, such as `JobRegistry`. A `Ports/` folder in each area holds the port interfaces that the area uses. `Engine/Cqrs/` holds the handler contracts, the shared outcomes and the decorator.
-- A failure case derives from `Failure`. `Invalid`, `NotFound` and `AlreadyGrabbed` are shared. A case that only one use case reports is nested in its static class (`RetryJob.NotRetryable` for example).
-- A use case never references the nested types of another use case. Logic that two use cases need goes to an internal service (`JobRemoval` for example). An architecture test enforces this.
-- A validation failure carries a stable code such as `music_link.invalid`, never a message. The Host maps the code to the text of the answer.
-- One decorator wraps every handler. It traces the call when a listener is attached, and it logs each `Failure` outcome at the debug level.
-- The Domain owns every policy. An adapter only translates I/O and classifies errors into a `RemoteFailure`.
-- A limit, a timeout or a pause is a named constant. Docs name the constant, never its value.
 
 ## Jobs
 
-`Job` is an immutable state machine. Jobs live in memory and are saved to SQLite on each transition, so a restart resumes them. A file that is complete on disk is never downloaded again.
+`Job` is an immutable state machine in `YGrab.Domain`. `JobRegistry` keeps every job in memory. An endpoint starts, retries, moves or removes a job and returns without waiting for a download.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Queued
+    Queued --> Running
+    state Running {
+        direction LR
+        Resolving --> Downloading
+        Downloading --> Packaging
+    }
+    Running --> Waiting: transient error
+    Waiting --> Running: retry time
+    Running --> Queued: rate limit
+    Running --> Finished
+    state Finished {
+        direction LR
+        Ready --> Expired: retention
+        Incomplete --> Expired: retention
+        Failed
+        Skipped
+    }
+    Finished --> Queued: retry
+```
+
+`Running` groups the three active states. Only `Failed` and `Incomplete` jobs can be retried. A restart puts each running job back in `Queued`. Removing a job cancels its step and deletes its files.
+
+Three workers drive the jobs:
+
+- `JobStartup` restores the jobs and the cooldown from SQLite before the other workers start.
+- `JobRuns` calls `AdvanceJobs` in a loop. Each call runs at most one step of one job, then returns how long to wait. A new or retried job wakes the loop through `JobSignal`.
+- `JobSweeper` expires finished jobs past their retention and deletes their files.
+
+An album job runs `Resolve`, one `DownloadTrack` per track, then `Package`. `Resolve` reads the release from YouTube Music and skips the job when another job already covers the release. `Package` fetches the cover, the Deezer tags and the LRCLIB lyrics, then tags the tracks and writes the download. A video job runs `DownloadVideo`, then `Package`. A file that is complete on disk is never downloaded again.
+
+## Persistence
+
+`SqliteWriter` saves each job and the cooldown as one row, on one connection, in one transaction per write. Download progress stays in memory. On restart, `JobStartup` puts each job that a stopped process interrupted back in the queue. The host stops the workers before `SqliteWriter`, so the last saves still commit.
+
+## Events
+
+Every change to `JobRegistry` or `CooldownHolder` goes to `ChangeFeed`. `GET /api/events` sends a snapshot of the jobs and the cooldown, then one `job`, `job-removed` or `cooldown` event per change, in order. A subscriber that falls `ChangeFeed.SUBSCRIBER_CAPACITY` changes behind loses its subscription.
 
 ## Rate limits
 
-Every request comes from the VPS address, and a flagged address stays flagged. One job runs one step at a time, with a pause after each request, a backoff on transient errors and a global cooldown on rate limits. Change these values only in response to YouTube's behavior.
+Every YouTube request comes from the server address. Change a limit only in response to YouTube's behavior. Docs name the constant, never its value.
 
-The lyrics lookups at LRCLIB run one request at a time, with the pause `LyricsPause` between two requests. An unreachable or overloaded LRCLIB stops the lookups of the job. The lookups never touch the YouTube cooldown.
+- `JobRuns` is the only caller of `AdvanceJobs`, so YouTube sees one request at a time, with a random pause from `Pacing` after each step.
+- An adapter classifies each YouTube error as `RemoteFailure.RateLimited`, `Transient` or `Unavailable`. The Domain decides what follows.
+- A transient error delays the job with `Backoff`, at most `Backoff.MAX_ATTEMPTS` times.
+- A rate limit queues the job again and starts the global `Cooldown`. Each strike doubles the pause up to `Cooldown.Cap`. `DELETE /api/cooldown` ends the pause and keeps the strikes. Only a packaged job clears them.
+- `YtDlpRunner` passes its own sleep and retry arguments to yt-dlp.
+- Covers, Deezer and LRCLIB retry transient errors, except a 429 answer. LRCLIB lookups run one at a time with `LyricsPause` between them. A failure there never starts the cooldown.
 
 ## Telemetry
 
-The Engine and the adapters emit spans and metrics through the BCL `ActivitySource` and `Meter` named `YGrab`, so no layer below the Host references OpenTelemetry. The Host exports them over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. A job id goes on spans only, never on metrics.
+Spans come from the `ActivitySource` named `YGrab`: one per handler call, job step, `ytmusicapi` call and `yt-dlp` run. `JobMetrics` creates the `YGrab` meter. A job id goes on spans only, never on metrics. The server exports traces, metrics and logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. `GET /api/logs` streams the recent log lines from `LogBuffer`.

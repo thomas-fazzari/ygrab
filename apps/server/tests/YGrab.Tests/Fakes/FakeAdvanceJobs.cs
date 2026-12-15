@@ -1,24 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Thomas Fazzari
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using YGrab.Engine;
-using YGrab.Engine.Jobs;
+using YGrab.Server.Features.Cqrs;
+using YGrab.Server.Features.Jobs.AdvanceJobs;
 
 namespace YGrab.Tests.Fakes;
 
 /// <summary>
-/// Answers the first call with a given step and every later call with <see cref="AdvanceJobs.Idle"/>.
+/// Answers the first call with a given step and every later call with <see cref="Idle"/>.
 /// </summary>
-internal sealed class FakeAdvanceJobs(TimeProvider time, Func<AdvanceJobs.AdvanceJobsOutcome> first)
-    : IRequestHandler<AdvanceJobs.AdvanceJobsRequest, AdvanceJobs.AdvanceJobsOutcome>
+internal sealed class FakeAdvanceJobs(TimeProvider time, Func<AdvanceJobsOutcome> first)
+    : IRequestHandler<AdvanceJobsCommand, AdvanceJobsOutcome>
 {
     private int _calls;
 
     public TaskCompletionSource<DateTimeOffset> SecondCall { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ValueTask<AdvanceJobs.AdvanceJobsOutcome> HandleAsync(
-        AdvanceJobs.AdvanceJobsRequest request,
+    public ValueTask<AdvanceJobsOutcome> HandleAsync(
+        AdvanceJobsCommand request,
         CancellationToken cancellationToken
     )
     {
@@ -27,6 +27,6 @@ internal sealed class FakeAdvanceJobs(TimeProvider time, Func<AdvanceJobs.Advanc
             return ValueTask.FromResult(first());
 
         SecondCall.TrySetResult(time.GetUtcNow());
-        return ValueTask.FromResult<AdvanceJobs.AdvanceJobsOutcome>(new AdvanceJobs.Idle());
+        return ValueTask.FromResult<AdvanceJobsOutcome>(new Idle());
     }
 }

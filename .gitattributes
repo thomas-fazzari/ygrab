@@ -8,7 +8,7 @@
 *.sh diff=bash
 
 **/packages.lock.json linguist-generated
-apps/server/src/YGrab.Infrastructure.Python/Python/requirements.txt linguist-generated
+apps/server/src/YGrab.Server/Python/requirements.txt linguist-generated
 apps/web/src/changelog.json linguist-generated
 
 *.gif binary

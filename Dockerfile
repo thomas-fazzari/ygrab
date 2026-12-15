@@ -23,9 +23,9 @@ RUN VITE_VERSION="$VERSION" mise exec -- bun run --cwd apps/web build
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK} AS publish
 WORKDIR /src
 COPY . .
-COPY --from=web /src/apps/server/src/YGrab.Host/wwwroot apps/server/src/YGrab.Host/wwwroot
+COPY --from=web /src/apps/server/src/YGrab.Server/wwwroot apps/server/src/YGrab.Server/wwwroot
 RUN --mount=type=cache,target=/root/.nuget/packages \
-  dotnet publish apps/server/src/YGrab.Host --configuration Release --output /app -p:RestoreLockedMode=true
+  dotnet publish apps/server/src/YGrab.Server --configuration Release --output /app -p:RestoreLockedMode=true
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS tools
 RUN apt-get update \
@@ -38,8 +38,8 @@ RUN mise trust && mise install --locked deno uv yt-dlp \
   && mkdir /opt/tools \
   && cp "$(mise which deno)" /opt/tools/ \
   && cp -r "$(mise where yt-dlp)" /opt/tools/yt-dlp
-COPY apps/server/Directory.Packages.props apps/server/src/YGrab.Infrastructure.Python/DependencyInjection.cs ./
-COPY apps/server/src/YGrab.Infrastructure.Python/Python/requirements.txt ./
+COPY apps/server/Directory.Packages.props apps/server/src/YGrab.Server/Infrastructure/Integrations/Python/DependencyInjection.cs ./
+COPY apps/server/src/YGrab.Server/Python/requirements.txt ./
 # Stages the Python that the host expects, so it finds it and downloads nothing
 # CSnakes.Stage targets an older .NET, hence the roll forward
 ENV CSNAKES_REDIST_CACHE=/opt/python
@@ -74,4 +74,4 @@ VOLUME /data
 EXPOSE 8080
 # The Python of the host checks the health, so the image needs no HTTP client
 HEALTHCHECK CMD ["/opt/python/venv/bin/python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['ASPNETCORE_HTTP_PORTS'] + '/api/health', timeout=5)"]
-ENTRYPOINT ["dotnet", "YGrab.Host.dll"]
+ENTRYPOINT ["dotnet", "YGrab.Server.dll"]

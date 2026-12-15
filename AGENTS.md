@@ -1,6 +1,6 @@
 # Dear Clanker
 
-This repository contains **YGrab**, a .NET 11 app that grabs albums and tracks from YouTube Music, with a Python part for the catalog. Read `docs/ARCHITECTURE.md`.
+This repository contains **YGrab**, a .NET 11 app that downloads albums and tracks from YouTube Music, with a Python part for the catalog. Read `docs/ARCHITECTURE.md`.
 
 ## Code guidelines
 

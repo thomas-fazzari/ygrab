@@ -10,7 +10,7 @@ builder
     .ConfigureComposeFile(file => file.Name = "ygrab");
 
 var host = builder
-    .AddDotnetProject("ygrab", "../src/YGrab.Host/YGrab.Host.csproj", options =>
+    .AddDotnetProject("ygrab", "../src/YGrab.Server/YGrab.Server.csproj", options =>
         // The dev profile turns the auth off
         options.ExcludeLaunchProfile = isPublishMode
     )

@@ -4,8 +4,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using YGrab.Infrastructure.Configuration;
-using YGrab.Infrastructure.Database;
+using YGrab.Server.Configuration;
+using YGrab.Server.Infrastructure.Persistence.Sqlite;
 
 namespace YGrab.Tests.Fakes;
 

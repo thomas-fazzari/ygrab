@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using YGrab.Engine.Jobs;
-using YGrab.Host.Auth;
+using YGrab.Server.Api.Modules.Auth;
+using YGrab.Server.Features;
 
 namespace YGrab.Tests.Fakes;
 

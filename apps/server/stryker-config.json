@@ -7,8 +7,8 @@
     "reporters": ["html", "json", "progress"],
     "mutate": [
       "!**/DependencyInjection.cs",
-      "!**/YGrab.Engine/Diagnostics/**",
-      "!**/TelemetryExtensions.cs"
+      "!**/YGrabTelemetry.cs",
+      "!**/JobMetrics.cs"
     ],
     "ignore-methods": ["Log*", "UseCaseFailed", "*Exception.ctor"]
   }

@@ -15,7 +15,7 @@ Logging:
     LogLevel:
       YGrab: Debug
       # ASP.NET Core logs each request without a bearer token in this category, at debug level
-      YGrab.Host.Auth.BearerHandler: Information
+      YGrab.Server.Api.Modules.Auth.BearerHandler: Information
 
 # A change needs a restart
 Storage:
