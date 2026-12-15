@@ -1,6 +1,6 @@
 # Web app guidelines
 
-`apps/web/` is a SolidJS 2 front end. Vite builds it into `apps/server/src/YGrab.Host/wwwroot`. The host serves the build and the API under `/api`.
+Vite builds the SolidJS 2 client into `apps/server/src/YGrab.Server/wwwroot`. The API runs under `/api`.
 
 - Tooling: bun, Vite, oxlint (type-aware, see rules in `oxlint/`), oxfmt, stylelint, knip and tsrs. Run `mise run web:check` before you report work as done. `mise run fix` formats.
 - Pin exact versions in `package.json`. Commit `bun.lock`.

@@ -4,4 +4,11 @@
   <ItemGroup>
     <InternalsVisibleTo Include="YGrab.Tests" />
   </ItemGroup>
+
+  <Target Name="CheckLayerBans" BeforeTargets="CoreCompile">
+    <Error
+      Condition="!Exists('$(LayerBannedSymbols)')"
+      Text="$(MSBuildProjectName) needs its layer rules in $(LayerBannedSymbols)"
+    />
+  </Target>
 </Project>

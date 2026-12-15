@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/YGrab.Cli/YGrab.Cli.csproj" />
+    <ProjectReference Include="../../src/YGrab.Contracts/YGrab.Contracts.csproj" />
+    <ProjectReference Include="../../src/YGrab.Domain/YGrab.Domain.csproj" />
+    <ProjectReference Include="../../src/YGrab.Server/YGrab.Server.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+</Project>

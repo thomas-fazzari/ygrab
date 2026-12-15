@@ -31,7 +31,7 @@ description = "Restores the .NET dependencies and the Python environment of the 
 dir = "{{config_root}}/apps/server"
 run = [
   "dotnet restore YGrab.slnx",
-  "uv sync --locked --project src/YGrab.Infrastructure.Python/Python",
+  "uv sync --locked --project src/YGrab.Server/Python",
 ]
 
 [tasks.build]
@@ -61,7 +61,7 @@ run = [{ tasks = ["dev:host", "dev:web"] }]
 [tasks."dev:host"]
 description = "Runs the host on http://127.0.0.1:5000"
 dir = "{{config_root}}/apps/server"
-run = "dotnet run --project src/YGrab.Host"
+run = "dotnet run --project src/YGrab.Server"
 
 [tasks."dev:web"]
 description = "Starts the Vite dev server once the host of dev:host answers"
@@ -93,7 +93,7 @@ dir = "{{config_root}}/apps/web"
 run = "bun run dev"
 
 [tasks."web:build"]
-description = "Builds the front end into apps/server/src/YGrab.Host/wwwroot"
+description = "Builds the front end into apps/server/src/YGrab.Server/wwwroot"
 depends = ["web:install"]
 dir = "{{config_root}}/apps/web"
 run = "bun run build"

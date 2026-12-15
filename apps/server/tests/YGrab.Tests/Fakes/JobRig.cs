@@ -4,14 +4,23 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using YGrab.Domain;
-using YGrab.Engine;
-using YGrab.Engine.Diagnostics;
-using YGrab.Engine.Jobs;
+using YGrab.Server.Features;
+using YGrab.Server.Features.Cooldown;
+using YGrab.Server.Features.Cooldown.EndCooldown;
+using YGrab.Server.Features.Cqrs;
+using YGrab.Server.Features.Jobs;
+using YGrab.Server.Features.Jobs.AdvanceJobs;
+using YGrab.Server.Features.Jobs.ExpireJobs;
+using YGrab.Server.Features.Jobs.MoveJob;
+using YGrab.Server.Features.Jobs.RemoveJob;
+using YGrab.Server.Features.Jobs.RestoreJobs;
+using YGrab.Server.Features.Jobs.RetryJob;
+using YGrab.Server.Features.Jobs.StartJob;
 
 namespace YGrab.Tests.Fakes;
 
 /// <summary>
-/// The engine use cases wired to the fakes, with a fixed seed for the pauses.
+/// The feature handlers wired to the fakes, with a fixed seed for the pauses.
 /// </summary>
 internal sealed class JobRig
 {
@@ -25,21 +34,21 @@ internal sealed class JobRig
         var signal = new JobSignal();
         var activeStep = new ActiveStep();
         Catalog = new FakeCatalog(release);
-        Start = new StartJob.Handler(Jobs, signal, Time);
-        Restore = new RestoreJobs.Handler(Jobs, Cooldown, Store, signal);
+        Start = new StartJobHandler(Jobs, signal, Time);
+        Restore = new RestoreJobsHandler(Jobs, Cooldown, Store, signal);
         var removal = new JobRemoval(Jobs, activeStep, Store, Output, signal);
-        Remove = new RemoveJob.Handler(removal);
-        Expire = new ExpireJobs.Handler(
+        Remove = new RemoveJobHandler(removal);
+        Expire = new ExpireJobsHandler(
             Jobs,
             Output,
             removal,
             Time,
-            NullLogger<ExpireJobs.Handler>.Instance
+            NullLogger<ExpireJobsHandler>.Instance
         );
-        Retry = new RetryJob.Handler(Jobs, Audio, Videos, signal);
-        Move = new MoveJob.Handler(Jobs);
-        EndCooldown = new EndCooldown.Handler(Cooldown, signal, Time);
-        Advance = new AdvanceJobs.Handler(
+        Retry = new RetryJobHandler(Jobs, Audio, Videos, signal);
+        Move = new MoveJobHandler(Jobs);
+        EndCooldown = new EndCooldownHandler(Cooldown, signal, Time);
+        Advance = new AdvanceJobsHandler(
             Jobs,
             Cooldown,
             activeStep,
@@ -53,7 +62,7 @@ internal sealed class JobRig
             new Random(SEED),
             Time,
             new JobMetrics(FakeMeterFactory.Instance, Jobs, Cooldown, Time),
-            NullLogger<AdvanceJobs.Handler>.Instance
+            NullLogger<AdvanceJobsHandler>.Instance
         );
     }
 
@@ -77,32 +86,29 @@ internal sealed class JobRig
 
     public CooldownHolder Cooldown { get; }
 
-    public IRequestHandler<StartJob.StartJobRequest, StartJob.StartJobOutcome> Start { get; }
+    public IRequestHandler<StartJobCommand, StartJobOutcome> Start { get; }
 
-    public IRequestHandler<RestoreJobs.RestoreJobsRequest, Done> Restore { get; }
+    public IRequestHandler<RestoreJobsCommand, Done> Restore { get; }
 
-    public IRequestHandler<ExpireJobs.ExpireJobsRequest, Done> Expire { get; }
+    public IRequestHandler<ExpireJobsCommand, Done> Expire { get; }
 
-    public IRequestHandler<RemoveJob.RemoveJobRequest, RemoveJob.RemoveJobOutcome> Remove { get; }
+    public IRequestHandler<RemoveJobCommand, RemoveJobOutcome> Remove { get; }
 
-    public IRequestHandler<RetryJob.RetryJobRequest, RetryJob.RetryJobOutcome> Retry { get; }
+    public IRequestHandler<RetryJobCommand, RetryJobOutcome> Retry { get; }
 
-    public IRequestHandler<MoveJob.MoveJobRequest, MoveJob.MoveJobOutcome> Move { get; }
+    public IRequestHandler<MoveJobCommand, MoveJobOutcome> Move { get; }
 
-    public IRequestHandler<EndCooldown.EndCooldownRequest, Done> EndCooldown { get; }
+    public IRequestHandler<EndCooldownCommand, Done> EndCooldown { get; }
 
-    public IRequestHandler<
-        AdvanceJobs.AdvanceJobsRequest,
-        AdvanceJobs.AdvanceJobsOutcome
-    > Advance { get; }
+    public IRequestHandler<AdvanceJobsCommand, AdvanceJobsOutcome> Advance { get; }
 
-    public async ValueTask<AdvanceJobs.AdvanceJobsOutcome> AdvanceAsync(int steps)
+    public async ValueTask<AdvanceJobsOutcome> AdvanceAsync(int steps)
     {
-        AdvanceJobs.AdvanceJobsOutcome outcome = default;
+        AdvanceJobsOutcome outcome = default;
         for (var step = 0; step < steps; step++)
         {
             outcome = await Advance.HandleAsync(
-                new AdvanceJobs.AdvanceJobsRequest(),
+                new AdvanceJobsCommand(),
                 TestContext.Current.CancellationToken
             );
         }

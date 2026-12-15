@@ -6,12 +6,10 @@
     <Project Path="src/YGrab.Cli/YGrab.Cli.csproj" />
     <Project Path="src/YGrab.Contracts/YGrab.Contracts.csproj" />
     <Project Path="src/YGrab.Domain/YGrab.Domain.csproj" />
-    <Project Path="src/YGrab.Engine/YGrab.Engine.csproj" />
-    <Project Path="src/YGrab.Host/YGrab.Host.csproj" />
-    <Project Path="src/YGrab.Infrastructure.Python/YGrab.Infrastructure.Python.csproj" />
-    <Project Path="src/YGrab.Infrastructure/YGrab.Infrastructure.csproj" />
+    <Project Path="src/YGrab.Server/YGrab.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/YGrab.ArchitectureTests/YGrab.ArchitectureTests.csproj" />
     <Project Path="tests/YGrab.Tests/YGrab.Tests.csproj" />
   </Folder>
 </Solution>

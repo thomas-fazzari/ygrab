@@ -15,7 +15,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'"
       >true</ContinuousIntegrationBuild>
-    <IsTestProject Condition="$(MSBuildProjectName.StartsWith('YGrab.Tests'))">true</IsTestProject>
+    <IsTestProject Condition="$(MSBuildProjectName.EndsWith('Tests'))">true</IsTestProject>
     <!-- eng/BannedSymbols.<Layer>.txt holds the layer rules of YGrab.<Layer> -->
     <LayerBannedSymbols>$(MSBuildThisFileDirectory)eng/BannedSymbols.$(MSBuildProjectName.Replace('YGrab.', '')).txt</LayerBannedSymbols>
   </PropertyGroup>

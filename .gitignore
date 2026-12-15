@@ -51,7 +51,7 @@
 **/TestResults/
 **/StrykerOutput/
 **/node_modules/
-apps/server/src/YGrab.Host/wwwroot/
+apps/server/src/YGrab.Server/wwwroot/
 apps/server/aspire-output/
 **/__pycache__/
 **/.venv/
