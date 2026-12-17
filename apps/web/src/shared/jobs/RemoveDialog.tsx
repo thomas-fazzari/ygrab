@@ -47,7 +47,7 @@ export function RemoveDialog(props: RemoveDialogProps) {
               Cancel
             </Button>
             <Button
-              danger
+              variant="danger"
               onClick={() => {
                 props.onConfirm();
                 props.onOpenChange(false);
