@@ -165,7 +165,7 @@ function ResumeButton() {
   const { sending, resume } = createResume();
   return (
     <Button
-      quiet
+      variant="quiet"
       disabled={sending()}
       onClick={() => {
         void resume();

@@ -106,7 +106,7 @@ export function NotificationBell() {
               onDismiss={panel.dismiss}
             />
             <div class={styles.actions}>
-              <Button quiet onClick={panel.clear}>
+              <Button variant="quiet" onClick={panel.clear}>
                 Clear all
               </Button>
             </div>

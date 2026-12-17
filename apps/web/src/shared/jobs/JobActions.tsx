@@ -172,7 +172,7 @@ function FallbackButton(props: FallbackButtonProps) {
   return (
     <Show when={props.job.canFallBackToVideo}>
       <Button
-        quiet
+        variant="quiet"
         disabled={props.disabled}
         onClick={() => {
           props.run(FALL_BACK_TO_VIDEO, aNeighbour);
