@@ -5,17 +5,13 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using YGrab.Contracts;
 using YGrab.Server.Api.Common.Serialization;
 using YGrab.Server.Features.Cooldown.GetCooldown;
-using YGrab.Server.Features.Cqrs;
 
 namespace YGrab.Server.Api.Modules.Cooldown.GetCooldown;
 
 internal static class GetCooldownEndpoint
 {
     internal static async Task<Ok<CooldownDto>> HandleAsync(
-        IRequestHandler<GetCooldownQuery, Domain.Cooldown> handler,
+        ISender sender,
         CancellationToken cancellationToken
-    ) =>
-        TypedResults.Ok(
-            (await handler.HandleAsync(new GetCooldownQuery(), cancellationToken)).ToDto()
-        );
+    ) => TypedResults.Ok((await sender.Send(new GetCooldownQuery(), cancellationToken)).ToDto());
 }

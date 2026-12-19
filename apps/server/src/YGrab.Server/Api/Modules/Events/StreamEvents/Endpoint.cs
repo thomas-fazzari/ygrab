@@ -22,8 +22,7 @@ internal static class StreamEventsEndpoint
 {
     internal static ServerSentEventsResult<string> Stream(
         ChangeFeed feed,
-        IRequestHandler<ListJobsQuery, ListJobsOutcome> listJobs,
-        IRequestHandler<GetCooldownQuery, Domain.Cooldown> getCooldown,
+        ISender sender,
         IRetentionSource retention,
         IHostApplicationLifetime lifetime,
         TimeProvider timeProvider,
@@ -31,24 +30,14 @@ internal static class StreamEventsEndpoint
         CancellationToken cancellationToken
     ) =>
         TypedResults.ServerSentEvents(
-            RelayAsync(
-                feed,
-                listJobs,
-                getCooldown,
-                retention,
-                lifetime,
-                timeProvider,
-                response,
-                cancellationToken
-            )
+            RelayAsync(feed, sender, retention, lifetime, timeProvider, response, cancellationToken)
         );
 
     // Subscribes before the headers flush and the snapshot read, so a client misses no change
     // and sees one twice at worst
     private static async IAsyncEnumerable<SseItem<string>> RelayAsync(
         ChangeFeed feed,
-        IRequestHandler<ListJobsQuery, ListJobsOutcome> listJobs,
-        IRequestHandler<GetCooldownQuery, Domain.Cooldown> getCooldown,
+        ISender sender,
         IRetentionSource retention,
         IHostApplicationLifetime lifetime,
         TimeProvider timeProvider,
@@ -62,7 +51,7 @@ internal static class StreamEventsEndpoint
         await EventStream.OpenAsync(response, cancellationToken);
 
         var jobs = (
-            await listJobs.HandleAsync(
+            await sender.Send(
                 new ListJobsQuery(ListJobsQuery.MAX_FINISHED_LIMIT),
                 cancellationToken
             )
@@ -74,7 +63,7 @@ internal static class StreamEventsEndpoint
             ),
             null => throw Unreachable.NullUnion(),
         };
-        var cooldown = await getCooldown.HandleAsync(new GetCooldownQuery(), cancellationToken);
+        var cooldown = await sender.Send(new GetCooldownQuery(), cancellationToken);
         yield return new SseItem<string>(
             JsonSerializer.Serialize(
                 new SnapshotDto(

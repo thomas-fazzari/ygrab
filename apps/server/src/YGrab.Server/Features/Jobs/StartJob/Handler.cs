@@ -14,26 +14,26 @@ namespace YGrab.Server.Features.Jobs.StartJob;
 /// The request has only flat fields, so it can be the body of a REST call.
 /// </remarks>
 internal sealed class StartJobHandler(JobRegistry jobs, JobSignal signal, TimeProvider timeProvider)
-    : IRequestHandler<StartJobCommand, StartJobOutcome>
+    : ICommandHandler<StartJobCommand, StartJobOutcome>
 {
-    public async ValueTask<StartJobOutcome> HandleAsync(
-        StartJobCommand request,
+    public async ValueTask<StartJobOutcome> Handle(
+        StartJobCommand command,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
-        if (!Uri.TryCreate(request.Link.Trim(), UriKind.Absolute, out var url))
+        if (!Uri.TryCreate(command.Link.Trim(), UriKind.Absolute, out var url))
         {
             return new Invalid(
                 nameof(StartJobCommand.Link),
-                JobRequest.InvalidLinkCode(request.Mode)
+                JobRequest.InvalidLinkCode(command.Mode)
             );
         }
 
-        return JobRequest.Parse(url, request.Mode, request.Quality) switch
+        return JobRequest.Parse(url, command.Mode, command.Quality) switch
         {
-            JobRequest parsed => await StartAsync(url, parsed, request.Force, cancellationToken),
+            JobRequest parsed => await StartAsync(url, parsed, command.Force, cancellationToken),
             ValidationError error => new Invalid(
                 error.Field ?? nameof(StartJobCommand.Link),
                 error.Code

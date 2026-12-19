@@ -10,21 +10,21 @@ namespace YGrab.Server.Features.Jobs.MoveJob;
 /// The registry computes the rank under its lock, so the neighbours cannot change in between.
 /// </summary>
 internal sealed class MoveJobHandler(JobRegistry jobs)
-    : IRequestHandler<MoveJobCommand, MoveJobOutcome>
+    : ICommandHandler<MoveJobCommand, MoveJobOutcome>
 {
-    public async ValueTask<MoveJobOutcome> HandleAsync(
-        MoveJobCommand request,
+    public async ValueTask<MoveJobOutcome> Handle(
+        MoveJobCommand command,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
         var moved = false;
         var updated = await jobs.UpdateAsync(
-            request.Id,
+            command.Id,
             current =>
             {
-                var rank = current.CanMove ? RankOf(current, request.To) : null;
+                var rank = current.CanMove ? RankOf(current, command.To) : null;
                 moved = rank is not null;
                 return rank is { } value ? current.MoveTo(value) : current;
             },

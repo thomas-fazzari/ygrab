@@ -13,7 +13,7 @@ internal static class StartJobEndpoint
 {
     internal static async Task<Results<Created<StartedJobDto>, ProblemHttpResult>> HandleAsync(
         StartJobRequest request,
-        IRequestHandler<StartJobCommand, StartJobOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     )
     {
@@ -23,7 +23,7 @@ internal static class StartJobEndpoint
             ToDomain(request.Mode),
             ToDomain(request.Quality)
         );
-        return await handler.HandleAsync(command, cancellationToken) switch
+        return await sender.Send(command, cancellationToken) switch
         {
             Started started => TypedResults.Created(
                 $"/api/jobs/{started.Id.Value}",

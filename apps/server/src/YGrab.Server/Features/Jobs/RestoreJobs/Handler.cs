@@ -15,10 +15,10 @@ internal sealed class RestoreJobsHandler(
     CooldownHolder cooldown,
     IJobStore store,
     JobSignal signal
-) : IRequestHandler<RestoreJobsCommand, Done>
+) : ICommandHandler<RestoreJobsCommand, Done>
 {
-    public async ValueTask<Done> HandleAsync(
-        RestoreJobsCommand request,
+    public async ValueTask<Done> Handle(
+        RestoreJobsCommand command,
         CancellationToken cancellationToken
     )
     {

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Thomas Fazzari
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using YGrab.Domain;
@@ -86,28 +87,28 @@ internal sealed class JobRig
 
     public CooldownHolder Cooldown { get; }
 
-    public IRequestHandler<StartJobCommand, StartJobOutcome> Start { get; }
+    public ICommandHandler<StartJobCommand, StartJobOutcome> Start { get; }
 
-    public IRequestHandler<RestoreJobsCommand, Done> Restore { get; }
+    public ICommandHandler<RestoreJobsCommand, Done> Restore { get; }
 
-    public IRequestHandler<ExpireJobsCommand, Done> Expire { get; }
+    public ICommandHandler<ExpireJobsCommand, Done> Expire { get; }
 
-    public IRequestHandler<RemoveJobCommand, RemoveJobOutcome> Remove { get; }
+    public ICommandHandler<RemoveJobCommand, RemoveJobOutcome> Remove { get; }
 
-    public IRequestHandler<RetryJobCommand, RetryJobOutcome> Retry { get; }
+    public ICommandHandler<RetryJobCommand, RetryJobOutcome> Retry { get; }
 
-    public IRequestHandler<MoveJobCommand, MoveJobOutcome> Move { get; }
+    public ICommandHandler<MoveJobCommand, MoveJobOutcome> Move { get; }
 
-    public IRequestHandler<EndCooldownCommand, Done> EndCooldown { get; }
+    public ICommandHandler<EndCooldownCommand, Done> EndCooldown { get; }
 
-    public IRequestHandler<AdvanceJobsCommand, AdvanceJobsOutcome> Advance { get; }
+    public ICommandHandler<AdvanceJobsCommand, AdvanceJobsOutcome> Advance { get; }
 
     public async ValueTask<AdvanceJobsOutcome> AdvanceAsync(int steps)
     {
         AdvanceJobsOutcome outcome = default;
         for (var step = 0; step < steps; step++)
         {
-            outcome = await Advance.HandleAsync(
+            outcome = await Advance.Handle(
                 new AdvanceJobsCommand(),
                 TestContext.Current.CancellationToken
             );

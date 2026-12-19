@@ -19,18 +19,15 @@ public sealed class RemoveJobTests
     public async Task A_job_removed_during_its_download_leaves_no_row_and_no_folder_and_the_next_step_waits_a_pause()
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
-        var started = await rig.Start.HandleAsync(
-            new StartJobCommand(Samples.ALBUM_URL),
-            Cancellation
-        );
+        var started = await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
         var id = started.Value.Should().BeOfType<Started>().Subject.Id;
         await rig.AdvanceAsync(steps: 1);
         rig.Output.Deleted.Should().BeEmpty();
         rig.Audio.WaitAfterNextDownload();
-        var step = rig.Advance.HandleAsync(new AdvanceJobsCommand(), Cancellation).AsTask();
+        var step = rig.Advance.Handle(new AdvanceJobsCommand(), Cancellation).AsTask();
         await rig.Audio.Waiting;
 
-        var removed = await rig.Remove.HandleAsync(new RemoveJobCommand(id), Cancellation);
+        var removed = await rig.Remove.Handle(new RemoveJobCommand(id), Cancellation);
         rig.Audio.Release();
         var outcome = await step;
 

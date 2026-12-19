@@ -4,9 +4,9 @@
 using System.Net.ServerSentEvents;
 using System.Text;
 using System.Text.Json;
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using YGrab.Contracts;
-using YGrab.Server.Features.Cqrs;
 using YGrab.Server.Features.Jobs.StartJob;
 using YGrab.Tests.Fakes;
 
@@ -20,10 +20,8 @@ public sealed class EventsTests
     public async Task The_event_stream_starts_with_a_snapshot_of_the_jobs()
     {
         await using var factory = new HostFactory();
-        var start = factory.Services.GetRequiredService<
-            IRequestHandler<StartJobCommand, StartJobOutcome>
-        >();
-        var started = await start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        var sender = factory.Services.GetRequiredService<ISender>();
+        var started = await sender.Send(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
         var id = started.Value.Should().BeOfType<Started>().Subject.Id;
         using var client = factory.CreateBearerClient();
         using var response = await client.GetAsync(

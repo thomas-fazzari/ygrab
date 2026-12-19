@@ -17,11 +17,11 @@ internal static class GetJobEndpoint
 {
     internal static async Task<Results<Ok<JobDto>, ProblemHttpResult>> HandleAsync(
         Guid id,
-        IRequestHandler<GetJobQuery, GetJobOutcome> handler,
+        ISender sender,
         IRetentionSource retention,
         CancellationToken cancellationToken
     ) =>
-        await handler.HandleAsync(new GetJobQuery(new JobId(id)), cancellationToken) switch
+        await sender.Send(new GetJobQuery(new JobId(id)), cancellationToken) switch
         {
             Job job => TypedResults.Ok(job.ToDto(retention.Current)),
             FeatureNotFound => Problems.NotFound(),

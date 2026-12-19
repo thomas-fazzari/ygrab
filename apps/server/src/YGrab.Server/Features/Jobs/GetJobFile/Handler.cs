@@ -7,16 +7,16 @@ using YGrab.Server.Features.Cqrs;
 namespace YGrab.Server.Features.Jobs.GetJobFile;
 
 internal sealed class GetJobFileHandler(JobRegistry jobs, IJobOutput output)
-    : IRequestHandler<GetJobFileQuery, GetJobFileOutcome>
+    : IQueryHandler<GetJobFileQuery, GetJobFileOutcome>
 {
-    public ValueTask<GetJobFileOutcome> HandleAsync(
-        GetJobFileQuery request,
+    public ValueTask<GetJobFileOutcome> Handle(
+        GetJobFileQuery query,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(query);
 
-        return ValueTask.FromResult(Find(request.Id));
+        return ValueTask.FromResult(Find(query.Id));
     }
 
     private GetJobFileOutcome Find(JobId id) =>

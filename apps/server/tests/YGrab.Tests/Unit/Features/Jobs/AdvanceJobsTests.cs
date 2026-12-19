@@ -22,7 +22,7 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Audio.Script(null, null, new RemoteFailure.RateLimited("429"));
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
 
         var limited = await rig.AdvanceAsync(steps: 4);
 
@@ -55,12 +55,12 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Audio.Script(new RemoteFailure.RateLimited("429"));
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
         await rig.AdvanceAsync(steps: 1);
         rig.Audio.WaitAfterNextDownload();
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
 
-        var step = rig.Advance.HandleAsync(new AdvanceJobsCommand(), stopping.Token);
+        var step = rig.Advance.Handle(new AdvanceJobsCommand(), stopping.Token);
         await rig.Audio.Waiting;
         await stopping.CancelAsync();
         rig.Audio.Release();
@@ -75,11 +75,11 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Audio.Script(null, null, new RemoteFailure.RateLimited("429"));
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
         await rig.AdvanceAsync(steps: 4);
         var downloads = rig.Audio.Downloads.Count;
 
-        await rig.EndCooldown.HandleAsync(new EndCooldownCommand(), Cancellation);
+        await rig.EndCooldown.Handle(new EndCooldownCommand(), Cancellation);
         await rig.AdvanceAsync(steps: 1);
 
         rig.Audio.Downloads.Should().HaveCount(downloads + 1);
@@ -107,7 +107,7 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Audio.Script(Samples.Transient);
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
 
         var failed = await rig.AdvanceAsync(steps: 2);
 
@@ -126,7 +126,7 @@ public sealed class AdvanceJobsTests
         var past = Cooldown.None.Hit("429", TestTime.Start - TimeSpan.FromDays(1));
         rig.Cooldown.Load(past);
         rig.Store.Cooldown = past;
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
 
         var packaged = await rig.AdvanceAsync(steps: 1 + TRACK_COUNT + 1);
 
@@ -146,7 +146,7 @@ public sealed class AdvanceJobsTests
     {
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Enricher.Result = new NotEnriched(EnrichmentFailure.Unreachable);
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
 
         await rig.AdvanceAsync(steps: 1 + TRACK_COUNT + 1);
 
@@ -173,7 +173,7 @@ public sealed class AdvanceJobsTests
         );
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
         rig.Enricher.Result = details;
-        await rig.Start.HandleAsync(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
+        await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
 
         await rig.AdvanceAsync(steps: 1 + TRACK_COUNT + 1);
 
@@ -191,7 +191,7 @@ public sealed class AdvanceJobsTests
         rig.Store.Jobs[interrupted.Id] = interrupted;
         rig.Store.Cooldown = cooldown;
 
-        await rig.Restore.HandleAsync(new RestoreJobsCommand(), Cancellation);
+        await rig.Restore.Handle(new RestoreJobsCommand(), Cancellation);
         var held = await rig.AdvanceAsync(steps: 1);
 
         var job = rig.Jobs.List(1)[0];
@@ -241,7 +241,7 @@ public sealed class AdvanceJobsTests
         rig.Store.Jobs[interrupted.Id] = interrupted;
         rig.Videos.Kept[interrupted.Id] = Samples.VideoDetails;
 
-        await rig.Restore.HandleAsync(new RestoreJobsCommand(), Cancellation);
+        await rig.Restore.Handle(new RestoreJobsCommand(), Cancellation);
         await rig.AdvanceAsync(steps: 2);
 
         rig.Jobs.Get(interrupted.Id)!.State.Should().BeOfType<JobState.Ready>();
@@ -253,13 +253,10 @@ public sealed class AdvanceJobsTests
     {
         const string PLAYLIST_URL = "https://music.youtube.com/playlist?list=OLAK5uy_x";
         var rig = new JobRig(Samples.Release(TRACK_COUNT));
-        var first = await rig.Start.HandleAsync(
-            new StartJobCommand(Samples.ALBUM_URL),
-            Cancellation
-        );
+        var first = await rig.Start.Handle(new StartJobCommand(Samples.ALBUM_URL), Cancellation);
         await rig.AdvanceAsync(steps: 1 + TRACK_COUNT + 1);
 
-        var second = await rig.Start.HandleAsync(new StartJobCommand(PLAYLIST_URL), Cancellation);
+        var second = await rig.Start.Handle(new StartJobCommand(PLAYLIST_URL), Cancellation);
         await rig.AdvanceAsync(steps: 1);
 
         var held = first.Value.Should().BeOfType<Started>().Subject;

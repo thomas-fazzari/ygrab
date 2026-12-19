@@ -3,18 +3,17 @@
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using YGrab.Server.Features.Cooldown.EndCooldown;
-using YGrab.Server.Features.Cqrs;
 
 namespace YGrab.Server.Api.Modules.Cooldown.EndCooldown;
 
 internal static class EndCooldownEndpoint
 {
     internal static async Task<NoContent> HandleAsync(
-        IRequestHandler<EndCooldownCommand, Done> handler,
+        ISender sender,
         CancellationToken cancellationToken
     )
     {
-        await handler.HandleAsync(new EndCooldownCommand(), cancellationToken);
+        await sender.Send(new EndCooldownCommand(), cancellationToken);
         return TypedResults.NoContent();
     }
 }

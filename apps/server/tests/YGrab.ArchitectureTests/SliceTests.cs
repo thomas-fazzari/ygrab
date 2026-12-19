@@ -30,10 +30,11 @@ public sealed class SliceTests
         var slices = SliceDirectories().Select(directory => new Slice(directory)).ToArray();
 
         slices.Select(slice => slice.Namespace).Should().BeEquivalentTo(Slices);
-        FeatureTypes(HandlerInterface)
+        FeatureTypes(CommandHandlerInterface)
+            .Concat(FeatureTypes(QueryHandlerInterface))
             .Should()
             .BeEquivalentTo(slices.Select(slice => slice.TypeName(HANDLER)));
-        FeatureTypes(RequestInterface)
+        FeatureTypes(MessageInterface)
             .Should()
             .BeEquivalentTo(slices.Select(slice => slice.TypeName(slice.Kind)));
         slices.SelectMany(slice => slice.Errors()).Should().BeEmpty();
@@ -82,7 +83,9 @@ public sealed class SliceTests
             .And()
             .HaveNameEndingWith(HANDLER)
             .Should()
-            .ImplementInterface(HandlerInterface)
+            .ImplementInterface(CommandHandlerInterface)
+            .OrShould()
+            .ImplementInterface(QueryHandlerInterface)
             .AndShould()
             .BeInternal()
             .Check(Model);
@@ -190,6 +193,9 @@ public sealed class SliceTests
                     && type.IsAssignableTo(Failure)
                 )
                 .Select(type => type.Name);
+
+        private Type HandlerInterface =>
+            Has(QUERY) ? QueryHandlerInterface : CommandHandlerInterface;
 
         private string? HandledRequest() =>
             ServerAssembly

@@ -25,7 +25,7 @@ Inside `YGrab.Server`, dependencies go `Api` → `Features` ← `Infrastructure`
 
 Follow [`RetryJob`](../../apps/server/src/YGrab.Server/Features/Jobs/RetryJob/). A slice declares `<Slice>Command` in `Command.cs` or `<Slice>Query` in `Query.cs`. Keep each slice independent. Move shared logic to the module root.
 
-Put HTTP endpoints under `Api/Modules` and shared HTTP code under `Api/Common`. Register services in the module's `DependencyInjection.cs`. Inject `IRequestHandler<TRequest, TResponse>` into endpoints and workers.
+Put HTTP endpoints under `Api/Modules` and shared HTTP code under `Api/Common`. Register services in the module's `DependencyInjection.cs`. Endpoints and workers send commands and queries through the `ISender` of [Mediator](https://github.com/martinothamar/Mediator), which runs `HandlerBehavior` around each handler. Its source generator registers each handler as a singleton.
 
 ## Enforcement
 

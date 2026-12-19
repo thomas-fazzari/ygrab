@@ -22,31 +22,9 @@ public static class YGrabFeaturesServiceCollectionExtensions
 
         private IServiceCollection AddHandlers()
         {
-            // Skips the open generic decorators, which implement the handler interfaces too
-            var handlers = typeof(YGrabFeaturesServiceCollectionExtensions)
-                .Assembly.GetTypes()
-                .Where(type => type is { IsClass: true, IsAbstract: false, IsGenericType: false });
-            foreach (var handler in handlers)
-            {
-                foreach (var contract in handler.GetInterfaces().Where(IsHandlerInterface))
-                {
-                    var decorator = typeof(HandlerDecorator<,>).MakeGenericType(
-                        contract.GetGenericArguments()
-                    );
-                    services.TryAddSingleton(handler);
-                    services.AddSingleton(contract, provider =>
-                        ActivatorUtilities.CreateInstance(
-                            provider,
-                            decorator,
-                            provider.GetRequiredService(handler)
-                        )
-                    );
-                }
-            }
+            services.AddMediator(options => options.GenerateTypesAsInternal = true);
+            services.AddSingleton(typeof(IPipelineBehavior<,>), typeof(HandlerBehavior<,>));
             return services;
         }
     }
-
-    private static bool IsHandlerInterface(Type type) =>
-        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IRequestHandler<,>);
 }

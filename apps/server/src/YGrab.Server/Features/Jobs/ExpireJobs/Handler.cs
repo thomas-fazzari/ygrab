@@ -27,21 +27,21 @@ internal sealed partial class ExpireJobsHandler(
     JobRemoval removal,
     TimeProvider timeProvider,
     ILogger<ExpireJobsHandler> logger
-) : IRequestHandler<ExpireJobsCommand, Done>
+) : ICommandHandler<ExpireJobsCommand, Done>
 {
-    public async ValueTask<Done> HandleAsync(
-        ExpireJobsCommand request,
+    public async ValueTask<Done> Handle(
+        ExpireJobsCommand command,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
         var now = timeProvider.GetUtcNow();
         foreach (var job in jobs.List(int.MaxValue))
         {
             try
             {
-                await SweepAsync(job.Id, request.Retention, now, cancellationToken);
+                await SweepAsync(job.Id, command.Retention, now, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

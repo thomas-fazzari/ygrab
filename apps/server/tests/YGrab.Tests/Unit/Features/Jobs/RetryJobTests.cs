@@ -22,9 +22,9 @@ public sealed class RetryJobTests
         rig.Jobs.Load([first, second]);
         rig.Store.Jobs[first.Id] = first;
 
-        var retried = await rig.Retry.HandleAsync(new RetryJobCommand(first.Id), Cancellation);
-        var again = await rig.Retry.HandleAsync(new RetryJobCommand(first.Id), Cancellation);
-        var refused = await rig.Retry.HandleAsync(new RetryJobCommand(second.Id), Cancellation);
+        var retried = await rig.Retry.Handle(new RetryJobCommand(first.Id), Cancellation);
+        var again = await rig.Retry.Handle(new RetryJobCommand(first.Id), Cancellation);
+        var refused = await rig.Retry.Handle(new RetryJobCommand(second.Id), Cancellation);
 
         retried.Value.Should().BeOfType<Retried>();
         again.Value.Should().BeOfType<NotRetryable>();
@@ -45,7 +45,7 @@ public sealed class RetryJobTests
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
         rig.Store.Saving = request.Cancel;
 
-        var retried = await rig.Retry.HandleAsync(new RetryJobCommand(failed.Id), request.Token);
+        var retried = await rig.Retry.Handle(new RetryJobCommand(failed.Id), request.Token);
 
         retried.Value.Should().BeOfType<Retried>();
         rig.Store.Jobs[failed.Id].State.Should().BeOfType<JobState.Queued>();
@@ -65,7 +65,7 @@ public sealed class RetryJobTests
         rig.Store.Jobs[failed.Id] = failed;
         rig.Audio.Kept.Add(Samples.Video("v1"));
 
-        await rig.Retry.HandleAsync(new RetryJobCommand(failed.Id), Cancellation);
+        await rig.Retry.Handle(new RetryJobCommand(failed.Id), Cancellation);
 
         Samples
             .TracksOf(rig.Jobs.Get(failed.Id)!)

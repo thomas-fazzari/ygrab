@@ -1,15 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Thomas Fazzari
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using YGrab.Server.Features.Cqrs;
-
 namespace YGrab.Server.Features.Diagnostics.GetStatus;
 
 internal sealed class GetStatusHandler(IEnumerable<IComponentVersions> versions, IServerUsage usage)
-    : IRequestHandler<GetStatusQuery, GetStatusOutcome>
+    : IQueryHandler<GetStatusQuery, GetStatusOutcome>
 {
-    public async ValueTask<GetStatusOutcome> HandleAsync(
-        GetStatusQuery request,
+    public async ValueTask<GetStatusOutcome> Handle(
+        GetStatusQuery query,
         CancellationToken cancellationToken
     )
     {

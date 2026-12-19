@@ -25,7 +25,7 @@ public sealed class ExpireJobsTests
         rig.Output.FailingDeletes.Add(stuck.Id);
         rig.Time.Advance(retention + TimeSpan.FromMinutes(1));
 
-        await rig.Expire.HandleAsync(
+        await rig.Expire.Handle(
             new ExpireJobsCommand(new Retention(retention, retention, _history)),
             TestContext.Current.CancellationToken
         );
@@ -48,10 +48,10 @@ public sealed class ExpireJobsTests
         Task<RetryJobOutcome>? retry = null;
         rig.Output.Deleting = id =>
             retry = rig
-                .Retry.HandleAsync(new RetryJobCommand(id), TestContext.Current.CancellationToken)
+                .Retry.Handle(new RetryJobCommand(id), TestContext.Current.CancellationToken)
                 .AsTask();
 
-        await rig.Expire.HandleAsync(
+        await rig.Expire.Handle(
             new ExpireJobsCommand(new Retention(retention, retention, _history)),
             TestContext.Current.CancellationToken
         );
@@ -76,7 +76,7 @@ public sealed class ExpireJobsTests
         rig.Jobs.Load([audio, video]);
         rig.Time.Advance(videoRetention + TimeSpan.FromMinutes(1));
 
-        await rig.Expire.HandleAsync(
+        await rig.Expire.Handle(
             new ExpireJobsCommand(new Retention(retention, videoRetention, _history)),
             TestContext.Current.CancellationToken
         );
@@ -98,7 +98,7 @@ public sealed class ExpireJobsTests
         rig.Jobs.Load([old, recent]);
         rig.Time.Advance(TimeSpan.FromDays(2));
 
-        await rig.Expire.HandleAsync(
+        await rig.Expire.Handle(
             new ExpireJobsCommand(new Retention(retention, retention, _history)),
             TestContext.Current.CancellationToken
         );
