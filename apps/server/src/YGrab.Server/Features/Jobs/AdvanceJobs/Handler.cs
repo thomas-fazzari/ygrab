@@ -45,12 +45,12 @@ internal sealed partial class AdvanceJobsHandler(
     TimeProvider timeProvider,
     JobMetrics metrics,
     ILogger<AdvanceJobsHandler> logger
-) : IRequestHandler<AdvanceJobsCommand, AdvanceJobsOutcome>
+) : ICommandHandler<AdvanceJobsCommand, AdvanceJobsOutcome>
 {
     private const string REMOVED_STATE = "Removed";
 
-    public async ValueTask<AdvanceJobsOutcome> HandleAsync(
-        AdvanceJobsCommand request,
+    public async ValueTask<AdvanceJobsOutcome> Handle(
+        AdvanceJobsCommand command,
         CancellationToken cancellationToken
     )
     {

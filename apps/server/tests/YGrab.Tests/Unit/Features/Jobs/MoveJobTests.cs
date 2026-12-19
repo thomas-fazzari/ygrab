@@ -70,5 +70,5 @@ public sealed class MoveJobTests
     }
 
     private static ValueTask<MoveJobOutcome> MoveAsync(JobRig rig, JobId id, Destination to) =>
-        rig.Move.HandleAsync(new MoveJobCommand(id, to), Cancellation);
+        rig.Move.Handle(new MoveJobCommand(id, to), Cancellation);
 }

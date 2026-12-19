@@ -14,10 +14,10 @@ internal static class RemoveJobEndpoint
 {
     internal static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
-        IRequestHandler<RemoveJobCommand, RemoveJobOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     ) =>
-        await handler.HandleAsync(new RemoveJobCommand(new JobId(id)), cancellationToken) switch
+        await sender.Send(new RemoveJobCommand(new JobId(id)), cancellationToken) switch
         {
             Removed => TypedResults.NoContent(),
             FeatureNotFound => Problems.NotFound(),

@@ -3,7 +3,6 @@
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using YGrab.Contracts.Diagnostics;
-using YGrab.Server.Features.Cqrs;
 using YGrab.Server.Features.Diagnostics.GetStatus;
 
 namespace YGrab.Server.Api.Modules.Diagnostics.GetStatus;
@@ -11,11 +10,11 @@ namespace YGrab.Server.Api.Modules.Diagnostics.GetStatus;
 internal static class GetStatusEndpoint
 {
     internal static async Task<Ok<StatusDto>> HandleAsync(
-        IRequestHandler<GetStatusQuery, GetStatusOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     )
     {
-        var status = await handler.HandleAsync(new GetStatusQuery(), cancellationToken);
+        var status = await sender.Send(new GetStatusQuery(), cancellationToken);
         return TypedResults.Ok(
             new StatusDto(
                 status.Usage.StartedAt,

@@ -3,6 +3,7 @@
 
 using System.Reflection;
 using ArchUnitNET.Fluent.Syntax.Elements.Types;
+using Mediator;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using ArchLoader = ArchUnitNET.Loader.ArchLoader;
 using ArchModel = ArchUnitNET.Domain.Architecture;
@@ -12,6 +13,7 @@ namespace YGrab.ArchitectureTests;
 /// <summary>The production assemblies, their namespaces and the shared rule helpers.</summary>
 internal static class Production
 {
+    public const string ROOT = "YGrab";
     public const string API = "YGrab.Server.Api";
     public const string FEATURES = "YGrab.Server.Features";
     public const string CQRS = "YGrab.Server.Features.Cqrs";
@@ -41,10 +43,11 @@ internal static class Production
             ),
     ];
 
-    public static readonly Type HandlerInterface = ServerType($"{CQRS}.IRequestHandler`2");
-    public static readonly Type RequestInterface = ServerType($"{CQRS}.IRequest`1");
-    public static readonly Type CommandInterface = ServerType($"{CQRS}.ICommand`1");
-    public static readonly Type QueryInterface = ServerType($"{CQRS}.IQuery`1");
+    public static readonly Type CommandHandlerInterface = typeof(ICommandHandler<,>);
+    public static readonly Type QueryHandlerInterface = typeof(IQueryHandler<,>);
+    public static readonly Type CommandInterface = typeof(ICommand<>);
+    public static readonly Type QueryInterface = typeof(IQuery<>);
+    public static readonly Type MessageInterface = typeof(IMessage);
     public static readonly Type Failure = ServerType($"{CQRS}.Failure");
 
     /// <summary>The <c>YGrab.Server.Features.Module.Slice</c> namespaces that declare a type.</summary>

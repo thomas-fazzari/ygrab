@@ -590,6 +590,7 @@
         "dependencies": {
           "CSnakes.Runtime": "[2.0.0-beta.350, )",
           "Dapper": "[2.1.89, )",
+          "Mediator.Abstractions": "[3.0.2, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.0, )",
           "NetEscapades.Configuration.Yaml": "[3.1.0, )",
@@ -617,6 +618,12 @@
         "requested": "[2.1.89, )",
         "resolved": "2.1.89",
         "contentHash": "1VjFE664wnxvuhlgP8kS4PeFFF4jqD3VkbIHW6Zlc52zuibgcz5ICnIHcQXlTp6pURpPNGLV0ZpNe5x9KePJnA=="
+      },
+      "Mediator.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.2, )",
+        "resolved": "3.0.2",
+        "contentHash": "TytjnyN8gLObZBxkM7HHPFJF3LHtk6Y8mHW56ONuXRuVEK6Fmed3f0z79H9TpmoZQP2zQAIS4/0O9R2w0v02qw=="
       },
       "Microsoft.Data.Sqlite": {
         "type": "CentralTransitive",

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Thomas Fazzari
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using YGrab.Server.Features.Cqrs;
 using YGrab.Server.Features.Jobs;
 using YGrab.Server.Features.Jobs.ExpireJobs;
 
@@ -11,7 +10,7 @@ namespace YGrab.Server.Infrastructure.Workers;
 /// Runs <see cref="ExpireJobsHandler"/> at start and then every <see cref="SweepInterval"/>.
 /// </summary>
 internal sealed partial class JobSweeper(
-    IRequestHandler<ExpireJobsCommand, Done> expireJobs,
+    ISender sender,
     IRetentionSource retention,
     TimeProvider timeProvider,
     ILogger<JobSweeper> logger
@@ -32,10 +31,7 @@ internal sealed partial class JobSweeper(
     {
         try
         {
-            await expireJobs.HandleAsync(
-                new ExpireJobsCommand(retention.Current),
-                cancellationToken
-            );
+            await sender.Send(new ExpireJobsCommand(retention.Current), cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

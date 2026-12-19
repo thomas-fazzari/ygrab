@@ -14,10 +14,10 @@ internal static class RetryJobEndpoint
 {
     internal static async Task<Results<Accepted, ProblemHttpResult>> HandleAsync(
         Guid id,
-        IRequestHandler<RetryJobCommand, RetryJobOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     ) =>
-        await handler.HandleAsync(new RetryJobCommand(new JobId(id)), cancellationToken) switch
+        await sender.Send(new RetryJobCommand(new JobId(id)), cancellationToken) switch
         {
             Retried => TypedResults.Accepted(new Uri($"/api/jobs/{id}", UriKind.Relative)),
             FeatureNotFound => Problems.NotFound(),

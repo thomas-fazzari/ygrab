@@ -18,14 +18,11 @@ internal static class GetJobFileEndpoint
 
     internal static async Task<Results<PhysicalFileHttpResult, ProblemHttpResult>> HandleAsync(
         Guid id,
-        IRequestHandler<GetJobFileQuery, GetJobFileOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     )
     {
-        var outcome = await handler.HandleAsync(
-            new GetJobFileQuery(new JobId(id)),
-            cancellationToken
-        );
+        var outcome = await sender.Send(new GetJobFileQuery(new JobId(id)), cancellationToken);
         return outcome switch
         {
             JobFile file => TypedResults.PhysicalFile(

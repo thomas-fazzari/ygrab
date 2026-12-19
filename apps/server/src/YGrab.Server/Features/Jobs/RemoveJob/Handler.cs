@@ -6,15 +6,15 @@ using YGrab.Server.Features.Cqrs;
 namespace YGrab.Server.Features.Jobs.RemoveJob;
 
 internal sealed class RemoveJobHandler(JobRemoval removal)
-    : IRequestHandler<RemoveJobCommand, RemoveJobOutcome>
+    : ICommandHandler<RemoveJobCommand, RemoveJobOutcome>
 {
-    public async ValueTask<RemoveJobOutcome> HandleAsync(
-        RemoveJobCommand request,
+    public async ValueTask<RemoveJobOutcome> Handle(
+        RemoveJobCommand command,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
-        return await removal.RemoveAsync(request.Id) ? new Removed() : new NotFound();
+        return await removal.RemoveAsync(command.Id) ? new Removed() : new NotFound();
     }
 }

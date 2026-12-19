@@ -18,16 +18,16 @@ internal sealed class RetryJobHandler(
     IAudioSource audio,
     IVideoSource videos,
     JobSignal signal
-) : IRequestHandler<RetryJobCommand, RetryJobOutcome>
+) : ICommandHandler<RetryJobCommand, RetryJobOutcome>
 {
-    public async ValueTask<RetryJobOutcome> HandleAsync(
-        RetryJobCommand request,
+    public async ValueTask<RetryJobOutcome> Handle(
+        RetryJobCommand command,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
-        if (jobs.Get(request.Id) is not { } job)
+        if (jobs.Get(command.Id) is not { } job)
             return new NotFound();
 
         var gone = Gone(job);

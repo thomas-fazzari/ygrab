@@ -14,7 +14,7 @@ namespace YGrab.Server.Infrastructure.Workers;
 /// This loop owns every wait. <see cref="AdvanceJobsHandler"/> only says how long to wait.
 /// </remarks>
 internal sealed partial class JobRuns(
-    IRequestHandler<AdvanceJobsCommand, AdvanceJobsOutcome> advanceJobs,
+    ISender sender,
     JobSignal signal,
     TimeProvider timeProvider,
     ILogger<JobRuns> logger
@@ -40,7 +40,7 @@ internal sealed partial class JobRuns(
 
     private async Task StepAsync(CancellationToken cancellationToken)
     {
-        switch (await advanceJobs.HandleAsync(new AdvanceJobsCommand(), cancellationToken))
+        switch (await sender.Send(new AdvanceJobsCommand(), cancellationToken))
         {
             case Idle:
                 await signal.WaitAsync(cancellationToken);

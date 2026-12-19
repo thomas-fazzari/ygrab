@@ -191,19 +191,33 @@ public sealed class LayerTests
             .NotDependOnAny(Existing(Types().That().ResideInNamespaceOrBelow(PYTHON)))
             .Check(Model);
 
+    // A handler called without ISender skips the pipeline behaviors. The generated Mediator code
+    // lives outside the YGrab namespaces
     [Fact]
-    public void Adapters_use_handler_interfaces() =>
+    public void Adapters_send_messages_through_the_mediator() =>
         Types()
             .That()
+            .ResideInNamespaceOrBelow(ROOT)
+            .And()
             .DoNotResideInNamespaceOrBelow(FEATURES)
+            .Or()
+            .HaveFullName(PROGRAM)
             .Should()
             .NotDependOnAny(
                 Existing(
                     Types()
                         .That()
-                        .ResideInNamespaceOrBelow(FEATURES)
-                        .And()
-                        .ImplementInterface(HandlerInterface)
+                        .ImplementInterface(CommandHandlerInterface)
+                        .Or()
+                        .ImplementInterface(QueryHandlerInterface)
+                )
+            )
+            .AndShould()
+            .NotDependOnAny(
+                Existing(
+                    Types(includeReferenced: true)
+                        .That()
+                        .Are(CommandHandlerInterface, QueryHandlerInterface)
                 )
             )
             .Check(Model);

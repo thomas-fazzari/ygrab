@@ -16,17 +16,14 @@ internal static class MoveJobEndpoint
     internal static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         MoveJobRequest request,
-        IRequestHandler<MoveJobCommand, MoveJobOutcome> handler,
+        ISender sender,
         CancellationToken cancellationToken
     )
     {
         Destination to = request.Before is { } before
             ? new Destination.Before(new JobId(before))
             : new Destination.Last();
-        return await handler.HandleAsync(
-            new MoveJobCommand(new JobId(id), to),
-            cancellationToken
-        ) switch
+        return await sender.Send(new MoveJobCommand(new JobId(id), to), cancellationToken) switch
         {
             Moved => TypedResults.NoContent(),
             FeatureNotFound => Problems.NotFound(),

@@ -9,10 +9,10 @@ internal sealed class EndCooldownHandler(
     CooldownHolder cooldown,
     JobSignal signal,
     TimeProvider timeProvider
-) : IRequestHandler<EndCooldownCommand, Done>
+) : ICommandHandler<EndCooldownCommand, Done>
 {
-    public async ValueTask<Done> HandleAsync(
-        EndCooldownCommand request,
+    public async ValueTask<Done> Handle(
+        EndCooldownCommand command,
         CancellationToken cancellationToken
     )
     {

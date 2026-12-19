@@ -21,10 +21,10 @@ public sealed class JobRegistryTests
         rig.Store.Inserting = () =>
         {
             rig.Store.Inserting = null;
-            second = rig.Start.HandleAsync(request, Cancellation).AsTask();
+            second = rig.Start.Handle(request, Cancellation).AsTask();
         };
 
-        var first = await rig.Start.HandleAsync(request, Cancellation);
+        var first = await rig.Start.Handle(request, Cancellation);
 
         var started = first.Value.Should().BeOfType<Started>().Subject;
         (await second!)
